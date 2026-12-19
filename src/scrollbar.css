@@ -1,0 +1,15 @@
+/* Native WebView2 scrollbar from the todo panel. */
+:root { --list-scrollbar-thumb:#ffffff4d; scrollbar-color:var(--list-scrollbar-thumb) transparent; }
+:root * { scrollbar-color:var(--list-scrollbar-thumb) transparent !important; scrollbar-width:auto !important; }
+.settingsWindow { --list-scrollbar-thumb:#0000004d; }
+.settingsWindow[data-settings-theme="dark"] { --list-scrollbar-thumb:#ffffff4d; }
+@media (prefers-color-scheme:dark) {
+  .settingsWindow[data-settings-theme="system"] { --list-scrollbar-thumb:#ffffff4d; }
+}
+[data-fade-bottom]:not(textarea:focus,[contenteditable]:focus) {
+  mask-image:linear-gradient(#000 calc(100% - var(--list-fade-depth)),transparent),
+    linear-gradient(#000,#000);
+  mask-size:calc(100% - var(--list-rail-width)) 100%,var(--list-rail-width) 100%;
+  mask-position:left top,right top;
+  mask-repeat:no-repeat;
+}

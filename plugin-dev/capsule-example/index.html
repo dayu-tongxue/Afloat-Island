@@ -1,0 +1,3 @@
+<!doctype html><meta charset="utf-8"><style>body{background:transparent;color:white;font:14px system-ui}label{display:inline-block;margin-right:8px}button,input{font:inherit}</style><form><label>胶囊摘要 <input maxlength="24" required></label><button>保存摘要</button></form><p role="status"></p><script>
+document.querySelector("form").onsubmit=async(event)=>{event.preventDefault();const status=document.querySelector("p");try{await window.island.publishCapsule(document.querySelector("input").value);status.textContent="摘要已保存，请在插件的更多设置开启小胶囊。";}catch(error){status.textContent=error.message;}};
+</script>

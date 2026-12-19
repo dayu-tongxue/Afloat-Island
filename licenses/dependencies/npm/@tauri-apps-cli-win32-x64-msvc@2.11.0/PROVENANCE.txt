@@ -1,0 +1,1 @@
+Platform package declares the same license as @tauri-apps-cli@2.11.0; original parent package notices copied. Platform package has no separate license file in the installed distribution.

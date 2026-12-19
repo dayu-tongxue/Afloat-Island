@@ -1,0 +1,55 @@
+{
+  "productName": "Afloat Island",
+  "mainBinaryName": "island-rebuild",
+  "version": "6.1.6",
+  "identifier": "local.island.rebuild",
+  "build": {
+    "beforeDevCommand": "pnpm dev --port 1438 --strictPort",
+    "devUrl": "http://localhost:1438",
+    "beforeBuildCommand": "pnpm build",
+    "frontendDist": "../dist"
+  },
+  "app": {
+    "windows": [
+      {
+        "label": "main",
+        "title": "Afloat Island",
+        "width": 820,
+        "height": 650,
+        "decorations": false,
+        "transparent": true,
+        "shadow": false,
+        "alwaysOnTop": true,
+        "resizable": false,
+        "skipTaskbar": true,
+        "visible": false,
+        "create": false
+      },
+      {
+        "label": "settings",
+        "title": "Afloat Island 设置",
+        "skipTaskbar": false,
+        "width": 650,
+        "height": 640,
+        "maximizable": false,
+        "minWidth": 360,
+        "minHeight": 280,
+        "center": true,
+        "theme": "Dark",
+        "decorations": false,
+        "shadow": false,
+        "transparent": true,
+        "focus": false,
+        "visible": false,
+        "create": false
+      }
+    ],
+    "security": {
+      "csp": "default-src 'self'; frame-src http://island-page.localhost; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; connect-src ipc: http://ipc.localhost"
+    }
+  },
+  "bundle": {
+    "active": false,
+    "icon": ["icons/icon.ico"]
+  }
+}

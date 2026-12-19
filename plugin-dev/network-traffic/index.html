@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>网络流量</title>
+<style>
+:root{font:12px/1.4 system-ui,sans-serif;color:#f4f5f7}
+*{box-sizing:border-box}html,body{height:100%;margin:0;background:transparent;color-scheme:only light}
+main{height:100%;display:flex;flex-direction:column;overflow:auto;padding:2px 4px 2px 2px;text-shadow:0 1px 3px #0009}
+h1,h2,p{margin:0}h1{font-size:15px;font-weight:600}h2{font-size:13px;font-weight:600}
+.heading{display:flex;justify-content:space-between;align-items:center;gap:4px 12px;flex-wrap:wrap}
+.heading label{display:flex;gap:6px;align-items:center;min-height:28px;color:#dee3eb;cursor:pointer}
+.heading input{appearance:none;margin:0;width:28px;height:16px;flex:none;border-radius:10px;background:#606773;border:1px solid #ffffff30;display:grid;align-items:center;padding:1px}
+.heading input::before{content:"";width:12px;height:12px;border-radius:50%;background:#fff}
+.heading input:checked{background:#438da0;justify-items:end}.heading input:disabled{opacity:.55}
+:focus-visible{outline:2px solid #9de8f2;outline-offset:2px}
+.metrics{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.metrics{margin-top:10px}.muted,.unit{color:#d3dae4}
+.metrics output{display:block;font-size:clamp(20px,7vw,26px);line-height:1.2;font-weight:600}
+.unit{font-weight:400;font-size:12px;margin-left:4px;white-space:nowrap}
+output,b{font-variant-numeric:tabular-nums}
+.today{margin-top:4px;color:#d3dae4}.today b{font-size:13px;margin-inline-start:5px}
+#status:not(:empty){color:#ffd5aa;margin-top:4px}
+section{flex:1 0 74px;min-height:74px;display:flex;flex-direction:column;margin-top:10px}
+.historyHeader,.history li{display:grid;grid-template-columns:minmax(0,1.15fr) repeat(2,minmax(0,1fr));gap:6px;padding:4px 3px;border-bottom:1px solid #ffffff12}
+.historyHeader{color:#d3dae4}.historyHeader span:not(:first-child),.history li b{text-align:right;overflow-wrap:anywhere}
+.historyScroll{flex:1;min-height:28px;overflow:auto;scrollbar-width:thin;scrollbar-gutter:stable}
+.historyScroll[data-more]{mask-image:linear-gradient(#000 calc(100% - 12px),transparent)}
+.history{list-style:none;margin:0;padding:0}.history li time{white-space:nowrap}
+@media(max-width:235px){.metrics{gap:8px}.historyHeader,.history li{gap:3px}}
+</style></head><body><main>
+<div class="heading"><h1>网络流量</h1><label><input id="capsule" type="checkbox" role="switch" disabled>胶囊网速</label></div>
+<div class="metrics">
+<div><span class="muted">↓ 下载</span><output id="down" aria-label="实时下载" aria-live="off">—</output><p class="today">今日 <b id="todayDown">—</b></p></div>
+<div><span class="muted">↑ 上传</span><output id="up" aria-label="实时上传" aria-live="off">—</output><p class="today">今日 <b id="todayUp">—</b></p></div>
+</div>
+<p id="status" role="status"></p>
+<section aria-labelledby="historyTitle"><h2 id="historyTitle">最近 30 天</h2>
+<div class="historyHeader" aria-hidden="true"><span>日期</span><span>下载</span><span>上传</span></div>
+<div class="historyScroll" id="historyScroll" tabindex="0" role="region" aria-label="每日流量记录"><p id="empty" class="muted">正在读取记录…</p><ol id="days" class="history"></ol></div></section>
+</main><script>
+(()=>{
+const $=id=>document.getElementById(id);
+const units=['B','KB','MB','GB','TB'];
+const format=n=>{let i=0;while(n>=1000&&i<units.length-1){n/=1000;i++}return `${i?n.toFixed(n>=100?0:1):n} ${units[i]}`};
+function speed(el,n){
+ const unit=document.createElement('span');unit.className='unit';
+ unit.textContent=n>=1e9?'GB/s':n>=1e6?'MB/s':'KB/s';
+ const value=n==null?'—':n===0?'0':(n/(n>=1e9?1e9:n>=1e6?1e6:1e3)).toFixed(1);
+ el.replaceChildren(value,...(n==null?[]:[unit]));
+}
+function fade(){const el=$('historyScroll');el.toggleAttribute('data-more',el.scrollHeight-el.clientHeight-el.scrollTop>2);}
+const total=(d,k)=>d?.[k] ?? (['on','off','unknown'].reduce((n,id)=>n+(d?.[id]?.[k]||0),0));
+let visible=false,running=false,saving=false,timer=0,historyKey='',requestError='',lastPref=null;
+function render(s){
+ speed($('down'),s.speed?.down);speed($('up'),s.speed?.up);
+ $('todayDown').textContent=format(total(s.days?.[s.today],'down'));$('todayUp').textContent=format(total(s.days?.[s.today],'up'));
+ $('status').textContent=requestError||s.error||(!s.speed?'等待有效网卡采样…':'');
+ const key=JSON.stringify([s.today,s.days]);
+ if(key!==historyKey){
+  historyKey=key;const old=[...$('days').children];
+  const rows=Object.entries(s.days||{});if(s.today&&!s.days?.[s.today])rows.push([s.today,null]);rows.reverse();
+  const existing=new Map(old.map(el=>[el.dataset.date,el]));
+  const used=new Set();
+  rows.forEach(([date,d],index)=>{
+   used.add(date);let li=existing.get(date);
+   if(!li){li=document.createElement('li');li.dataset.date=date;const time=document.createElement('time');time.dateTime=date;li.append(time,document.createElement('b'),document.createElement('b'));}
+   li.querySelector('time').textContent=date;
+   for(const [i,direction] of ['down','up'].entries()){const cell=li.children[i+1];cell.textContent=format(total(d,direction));cell.setAttribute('aria-label',(i?'上传 ':'下载 ')+cell.textContent);}
+   if($('days').children[index]!==li)$('days').insertBefore(li,$('days').children[index]||null);
+  });
+  old.filter(el=>!used.has(el.dataset.date)).forEach(el=>el.remove());$('empty').hidden=rows.length>0;fade();
+ }
+ if(saving)return;
+ lastPref=s.preferences;
+ $('capsule').checked=!!s.preferences?.capsule;
+ $('capsule').disabled=!lastPref;
+}
+async function refresh(){
+ if(running||!visible)return;running=true;
+ try{const state=await window.island.trafficSnapshot();if(visible)render(state);}
+ catch(e){if(visible)$('status').textContent='无法读取统计。请使用支持网络流量插件的主程序。';}
+ finally{running=false;if(visible)timer=setTimeout(refresh,1000);}
+}
+async function update(){
+ if(!lastPref||saving)return;saving=true;requestError='';$('capsule').disabled=true;
+ try{await window.island.trafficPreferences({capsule:$('capsule').checked,adapter:null});}
+ catch(e){requestError=`保存失败：${e.message}`;}
+ finally{saving=false;clearTimeout(timer);void refresh();}
+}
+function context(value){visible=!!value?.visible;clearTimeout(timer);if(visible)void refresh();}
+$('capsule').addEventListener('change',update);
+$('historyScroll').addEventListener('scroll',fade,{passive:true});
+new ResizeObserver(fade).observe($('historyScroll'));
+addEventListener('island-context',e=>context(e.detail));
+if(typeof window.island?.trafficSnapshot==='function')window.island.context().then(context).catch(()=>{});
+else $('status').textContent='请先覆盖升级主程序，再打开此插件。';
+})();
+</script></body></html>

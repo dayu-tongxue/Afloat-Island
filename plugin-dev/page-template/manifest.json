@@ -1,0 +1,1 @@
+{"apiVersion":1,"id":"example.countdown","name":"倒计时","author":"Island Rebuild SDK Example","description":"一个能记住预设时长的独立页面插件。","version":"1.0.0","widthTier":2,"entry":"index.html","icon":"icon.png"}

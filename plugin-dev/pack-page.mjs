@@ -1,0 +1,17 @@
+import {readFile, writeFile} from "node:fs/promises";
+import {resolve} from "node:path";
+const [directory,destination]=process.argv.slice(2);
+if(!directory||!destination)throw Error("Usage: node plugin-dev/pack-page.mjs <folder> <output.island-plugin>");
+const read=(name)=>readFile(resolve(directory,name));
+const spec=JSON.parse((await read("manifest.json")).toString().replace(/^\uFEFF/,""));
+const {id,name,author,description,version,apiVersion,entry,icon,widthTier=2,capsule}=spec;
+const flat=value=>typeof value==="string"&&/^[\w.-]+$/.test(value)&&value!=="."&&value!=="..";
+if(!flat(entry)||!entry.endsWith(".html")||!flat(icon)||!icon.endsWith(".png"))throw Error("entry and icon must name files in the template folder");
+if(!/^(?!island\.)[a-z][a-z0-9-]*(?:\.[a-z0-9-]+)+$/.test(id)||id.length>64||id.endsWith("-"))throw Error("Invalid plugin ID");
+if(apiVersion!==1||!/^\d+\.\d+\.\d+$/.test(version)||![1,2,3].includes(widthTier))throw Error("Invalid version or width tier");
+if(typeof name!=="string"||![...name.trim()].length||[...name.trim()].length>24)throw Error("Invalid name");
+const png=await read(icon), html=await read(entry);
+if(png.length>65536||!png.subarray(0,8).equals(Buffer.from("89504e470d0a1a0a","hex")))throw Error("Invalid PNG");
+if(!html.length||html.length>1048576)throw Error("Invalid HTML size");
+const entryHtml=new TextDecoder("utf-8",{fatal:true}).decode(html);
+await writeFile(destination,JSON.stringify({schemaVersion:1,kind:"page",capabilities:["settings.local"],page:"external-page",id,name,author,description,version,apiVersion,widthTier,entryHtml,capsule,iconPng:png.toString("base64")}));

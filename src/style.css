@@ -1,0 +1,1355 @@
+@import "./scrollbar.css";
+* { box-sizing:border-box }
+html,body,#root,main { width:100%;height:100%;margin:0;overflow:hidden;background:transparent }
+body { color:#eee;font:15px "Segoe UI","Microsoft YaHei",sans-serif;user-select:none }
+button,input,select,textarea { font:inherit;color:inherit }
+button { border:0;cursor:pointer;background:#ffffff18;border-radius:9px }
+.shell { position:absolute;left:50%;transform:translateX(-50%);isolation:isolate;width:72px;height:5px }
+.shell::before {
+ content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;
+ box-shadow:0 0 0 1px #ffffff52;opacity:0;transition:opacity 560ms ease;
+}
+.shell.line::before { opacity:1 }
+@media (prefers-reduced-motion: reduce) { .shell::before { transition:none } }
+.glass,.stageBase,.glassBody,.glassEdge,.glassSpot,.glassInner,.materialShadow,.glassOuter {
+ position:absolute;inset:0;pointer-events:none;
+}
+.glass,.contentClip { clip-path:var(--outline,none) }
+.stageBase { background:black;opacity:calc(1 - var(--glass,0)) }
+.glassBody { opacity:var(--glass,0) }
+.backdrop { position:absolute;left:50%;transform:translateX(-50%) scaleX(1.055);filter:blur(.65px);
+ opacity:.74;mask-image:linear-gradient(transparent,#000 85%) }
+.backdrop:not([src]) { display:none }
+.glassBody::after { content:"";position:absolute;inset:0;
+ background:var(--glass-flat-gradient) }
+.shell.liquid .glassBody::after { background:var(--glass-curved-gradient) }
+.liquidTint { position:absolute;inset:0;background:var(--liquid-tint);opacity:var(--liquid-tint-opacity) }
+.liquidTintPicker { width:46px;height:28px;padding:2px;border:1px solid #ffffff30;border-radius:7px;background:#ffffff18;cursor:pointer }
+.glassEdge,.glassSpot,.glassInner,.glassOuter,.materialShadow { opacity:var(--glass,0) }
+.glassEdge { width:100%;height:100%;opacity:calc(var(--glass,0) * var(--edge)); mask-image:linear-gradient(transparent 46%, black 92%) }
+.reinforcedRim { isolation:isolate }
+.rimBottomCenter {
+  mix-blend-mode:plus-lighter;
+  mask-image:linear-gradient(90deg,
+    transparent var(--rim-inset,0px),
+    #0003 calc(12.5% + var(--rim-inset,0px) * .75),
+    #000e calc(37.5% + var(--rim-inset,0px) * .25),
+    black 50%,
+    #000e calc(62.5% - var(--rim-inset,0px) * .25),
+    #0003 calc(87.5% - var(--rim-inset,0px) * .75),
+    transparent calc(100% - var(--rim-inset,0px)));
+}
+.glass { border-radius:inherit }
+.glassSpot { background:radial-gradient(ellipse var(--spot) 14px at 65% 100%,rgb(255 255 255 / var(--spot-alpha, .46666667)),transparent) }
+.glassInner { background:radial-gradient(ellipse var(--inner) 28px at center bottom,rgb(255 255 255 / var(--halo-alpha, .4)),transparent) }
+.glassOuter { top:100%;height:36px;background:radial-gradient(ellipse var(--outer) 18px at center top,rgb(255 255 255 / var(--halo-alpha, .4)),transparent) }
+.materialShadow { width:100%;height:100%;overflow:visible }
+.waveLayer { position:absolute;inset:0;pointer-events:none }
+.waveInside { clip-path:var(--outline,none) }
+.waveOutside { clip-path:var(--wave-outside,inset(100%)) }
+.shell:not(.panel) .waveLayer,.shell.classic .waveLayer { display:none }
+.waveLayer .wave { transform-origin:0 0;transform:translateY(calc(var(--wave-bottom,0px) - var(--wave-baseline,0px))) scaleX(var(--wave-scale,1)) }
+.wave { position:absolute;inset:0 auto auto 0;pointer-events:none }
+.capsuleClip { position:absolute;inset:0;clip-path:var(--outline,none);pointer-events:none }
+.capsuleBar { position:absolute;inset-block:0;left:50%;width:var(--capsule-layout-width,100%);transform:translateX(-50%);
+ display:flex;align-items:center;padding-inline:clamp(6px, var(--capsule-inset,7%), 15px);gap:4px;
+ opacity:var(--capsule-opacity,0);filter:blur(var(--capsule-layer-blur,0px));pointer-events:none }
+.capsule .capsuleBar { pointer-events:auto }
+.capsuleBar .open span { display:block;overflow:hidden;text-overflow:ellipsis;filter:blur(var(--capsule-blur,0px)) }
+.capsuleBar .open { flex:1;min-width:0;height:100%;padding:0;background:none;text-align:left;font-weight:600;white-space:nowrap;overflow:hidden }
+.capsuleBar .transport { flex:none;display:grid;place-items:center;width:24px;height:24px;padding:0;border-radius:50% }
+.contentClip { position:absolute;inset:0;pointer-events:none }
+.panelBody { position:absolute;width:var(--panel-width);left:50%;top:var(--panel-top,0px);transform:translate(-50%,var(--panel-offset,0px)) scale(var(--content-scale));transform-origin:top center;
+ display:flex;flex-direction:column;padding:26px 34px;gap:16px;opacity:var(--panel-opacity,0);filter:blur(var(--panel-blur,0px));pointer-events:none }
+.panel .panelBody { pointer-events:auto }
+.panelBody.fixedText { filter:none }
+.panelBody > header { flex:none }
+header,.toolbar,.row { display:flex;align-items:center;justify-content:space-between;gap:6px }
+nav,.actions { display:flex;align-items:center;gap:5px }
+nav button { width:25px;height:30px;background:transparent;color:#a8dce9;font-size:18px }
+nav button:nth-child(2) {color:#d6bcff}
+nav button:nth-child(3) {color:#f4bad6}
+nav button:nth-child(4) {color:#efaa8c}
+nav button[aria-pressed=true] {background:#ffffff19;border:1px solid #ffffff37}
+.actions button { width:34px;height:34px;border-radius:50%;font-size:19px }
+.page { flex:1;display:flex;flex-direction:column;gap:8px;min-height:0;overflow:auto }
+.page > * { flex-shrink:0 }
+
+.row { background:#ffffff0b;border-radius:7px;padding:7px 9px;min-height:34px }
+small,.muted { color:#b7b7bc }
+textarea { width:100%;height:122px;resize:none;color:#eee }
+textarea,.quickNotes > .noteEditor { box-sizing:border-box;background:#ffffff12;border:1px solid #ffffff30;border-radius:10px;padding:10px }
+.translateAction { margin-top:auto;text-align:right }
+.translateAction button { background:#eee;color:#151515;padding:6px 18px;border-radius:18px }
+.clock { font:42px "Segoe UI",sans-serif;text-align:center }
+
+
+
+
+
+
+
+.compactPanel { padding-block:12px;gap:8px }
+
+
+
+.capsuleBar .open span { font-size:13px;line-height:1.2 }
+
+.capsuleTodo .todoStatusIcon {
+ display:inline-block;width:12px;height:12px;margin-inline-end:4px;vertical-align:-1px;
+ border:1px solid currentColor;border-radius:3px;position:relative
+}
+.todoStatusIcon::after {
+ content:"";position:absolute;left:3px;top:1px;width:3px;height:6px;
+ border:solid currentColor;border-width:0 1px 1px 0;transform:rotate(45deg)
+}
+.capsuleBar .open .capsuleTimer { font-variant-numeric:tabular-nums;text-overflow:clip }
+
+.settingsWindow { position:relative;padding:10px;overflow:hidden }
+.settingsShell { position:relative;width:100%;height:100%;isolation:isolate }
+.settingsOutline { position:absolute;width:0;height:0 }
+.settingsLayout {
+ position:absolute;inset:0;display:grid;grid-template-columns:112px minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) auto;row-gap:12px;
+ clip-path:var(--outline);padding:var(--settings-inset);min-height:0
+}
+.settingsNav {
+ align-self:start;display:flex;flex-direction:column;align-items:stretch;gap:5px;padding-block:4px
+}
+.settingsWindow .settingsNav button {
+ text-align:left;width:auto;height:36px;padding-inline:12px;font-size:14px;color:#cbd1db;
+ border:1px solid transparent;border-radius:9px;background:transparent
+}
+.settingsWindow .settingsNav button:hover { background:#ffffff13 }
+.settingsWindow .settingsNav button[aria-pressed=true] {
+ font-weight:600;color:#ecfaff;border-color:#8dddff48;background:#79cbf32a
+}
+.settingsContent { min-width:0;min-height:0;overflow:auto;padding:0 8px 14px 16px }
+.settingsVersion { grid-column:1/-1;color:#a4a6ae;font-size:11px;text-align:right;padding-inline:8px }
+.settingsContent h1 { margin:0 0 20px;font-size:24px }
+.settingsGroup { margin-block:0 20px }
+.settingsGroup h2 { margin:0 0 8px;font-size:14px;color:#f4f7fb }
+.settingsCard { background:rgb(17 20 28 / 73%);border:1px solid #ffffff22;border-radius:13px;padding-inline:12px }
+.settingsRow {
+ min-width:0;min-height:45px;display:flex;align-items:center;justify-content:space-between;
+ gap:8px;padding-block:7px;font-size:13px
+}
+.settingsRow + .settingsRow { border-top:1px solid #ffffff19 }
+.settingsRow :is(select,input[type=file]) {
+ min-height:29px;max-width:100%;padding:3px 7px;background:#272b34;border:1px solid #ffffff25;border-radius:7px
+}
+.settingsRow select option { background:#222631;color:white }
+.settingsRow input[type=file] { width:165px }
+.numberStepper {
+ flex:none;display:flex;align-items:center;background:#282b34;border:1px solid #ffffff24;border-radius:8px
+}
+.numberStepper button { width:26px;height:28px;background:transparent }
+.numberStepper button:not(:disabled):hover { background:#ffffff20 }
+.numberStepper button:disabled { opacity:.32;cursor:default }
+.numberStepper input {
+ appearance:textfield;width:49px;min-width:0;text-align:center;padding:0;border:0;background:transparent;
+ font-variant-numeric:tabular-nums
+}
+.numberStepper input::-webkit-inner-spin-button,.numberStepper input::-webkit-outer-spin-button { appearance:none }
+.settingsSwitch {
+ appearance:none;flex:none;width:34px;height:20px;border-radius:20px;background:#434852;border:1px solid #ffffff24;
+ position:relative;cursor:pointer
+}
+.settingsSwitch::after { content:"";position:absolute;top:2px;left:2px;width:14px;height:14px;border-radius:50%;background:white }
+.settingsSwitch:checked { background:#358bab }
+.settingsSwitch:checked::after { left:16px }
+.settingsWindow :is(button,input,select):focus-visible { outline:2px solid #8dddff;outline-offset:2px }
+.settingsError { color:#ffaaaa }
+@media (max-width:520px) {
+ .settingsLayout { grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto minmax(0,1fr) auto;gap:10px }
+ .settingsNav { flex-direction:row;flex-wrap:wrap }
+ .settingsWindow .settingsNav button { text-align:center;flex:1 }
+ .settingsContent { padding-inline:2px 6px }
+ .settingsRow { flex-wrap:wrap }
+}
+
+
+.settingsTitlebar {
+ grid-column:1 / -1;min-width:0;min-height:32px;
+ font-size:14px;font-weight:600
+}
+.settingsWindowActions { display:flex;gap:6px;flex:none }
+.settingsWindowActions button {
+ width:30px;height:30px;background:#ffffff17;border-radius:50%;font-size:18px;line-height:1
+}
+.settingsWindowActions button:hover { background:#ffffff2b }
+.settingsWindowActions button:last-child:hover { background:#a33146 }
+.settingsResize { position:absolute;z-index:1;touch-action:none }
+.settingsResize.north,.settingsResize.south { inset-inline:10px;height:6px;cursor:ns-resize }
+.settingsResize.west,.settingsResize.east { inset-block:10px;width:6px;cursor:ew-resize }
+.settingsResize.north,.settingsResize.northeast,.settingsResize.northwest { top:0 }
+.settingsResize.south,.settingsResize.southeast,.settingsResize.southwest { bottom:0 }
+.settingsResize.west,.settingsResize.northwest,.settingsResize.southwest { left:0 }
+.settingsResize.east,.settingsResize.northeast,.settingsResize.southeast { right:0 }
+.settingsResize.northwest,.settingsResize.southeast { width:10px;height:10px;cursor:nwse-resize }
+.settingsResize.northeast,.settingsResize.southwest { width:10px;height:10px;cursor:nesw-resize }
+.settingsTitlebar { cursor:move;touch-action:none }
+.settingsTitlebar button { cursor:pointer }
+.toolForm { display:grid;gap:6px }
+.toolForm input,.taskTitle input { min-width:0;background:#ffffff0c;border:1px solid #ffffff35;border-radius:9px;padding:8px;color:inherit;font:inherit }
+.toolActions,.playerActions { display:flex;justify-content:center;gap:8px }
+.toolActions { justify-content:flex-end }
+.toolActions button,.taskRow button,.playerActions button { min-height:30px;padding:0 9px }
+.taskTitle { flex:1;min-width:0;text-align:left;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;background:transparent }
+form.taskTitle { display:flex;gap:4px }
+.taskTitle input { flex:1 }
+.taskRow input { accent-color:#8ae5fa }
+.playerTrack { display:flex;align-items:center;gap:16px;min-width:0 }
+.playerTrack img,.playerTrack > span { width:58px;height:58px;border-radius:13px;object-fit:cover;background:#ffffff19;display:grid;place-items:center;flex:none }
+.playerTrack div { min-width:0 }
+.playerTrack strong,.playerTrack small { display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis }
+.playerTimeline { display:flex;align-items:center;gap:10px;font-variant-numeric:tabular-nums }
+.playerTimeline input { flex:1;min-width:0;accent-color:#f0f4f8 }
+.playerActions button { min-width:42px;min-height:36px;border-radius:50%;font-size:18px }
+.musicPlayer { flex:1;min-height:0;display:flex;flex-direction:column;justify-content:center;gap:16px }
+.musicPlayer .playerTrack > .musicRecord { position:relative;width:72px;height:72px;border-radius:50%;overflow:hidden;background:repeating-radial-gradient(circle,#14161a 0 2px,#24262b 3px,#14161a 4px) }
+.musicRecord img { width:100%;height:100%;border-radius:50%;object-fit:cover }
+.musicRecord::after { content:"";position:absolute;left:50%;top:50%;width:9px;height:9px;transform:translate(-50%,-50%);border-radius:50%;background:#08090b;border:2px solid #ffffff50 }
+.musicPlayer .playerTrack strong { font-size:16px;font-weight:600;line-height:22px }
+.musicPlayer .playerTimeline small { min-width:32px;font-size:12px }
+.musicSeek { flex:1;min-width:0;display:flex }
+.musicSeek input { width:100% }
+.musicPlayer .playerActions { gap:24px }
+.musicPlayer .playerActions button { width:44px;height:44px;min-width:44px;min-height:44px;padding:0;display:grid;place-items:center;border-radius:10px;background:transparent;color:#efefec;transition:color 120ms ease,transform 120ms ease }
+.musicPlayer .playerActions button:hover:enabled { color:#fff }
+.musicPlayer .playerActions button:active:enabled { transform:scale(.92) }
+.musicPlayer .playerActions button:focus-visible { outline:2px solid #c8e5f0;outline-offset:2px }
+.musicPlaybackIcon { display:block;width:24px;height:24px;pointer-events:none }
+.musicPlaybackIcon--play,.musicPlaybackIcon--pause { width:28px;height:28px }
+@media (prefers-reduced-motion:reduce) {
+  .musicPlayer .playerActions button { transition:none }
+  .musicPlayer .playerActions button:active:enabled { transform:none }
+}
+.musicPlayer .music-progress { --text-1:#f0f4f8;--text-2:#d3d6dc;--text-3:#b5bbc5;--color-white-a12:#ffffff30;--radius-pill:999px;font-size:12px;color:#b5bbc5 }
+.musicPlayer .music-progress__hit:focus-visible { outline:2px solid #8adced;outline-offset:3px }
+button:disabled { opacity:.4;cursor:default }
+button:focus-visible,input:focus-visible,textarea:focus-visible { outline:2px solid #8ae5fa;outline-offset:2px }
+.shell.classic.panel .stageBase { background:#17171c }
+.roundnessRow > input[type=range] { display:block;width:calc(100% - 28px);accent-color:#83def6;margin:0 14px 10px }
+.codexSession { box-sizing:border-box;width:100%;min-height:42px;display:flex;align-items:center;flex-wrap:nowrap;gap:8px;padding:6px 0;border:0;border-bottom:1px solid #ffffff14;border-radius:0;background:transparent;color:#f3f4f6;text-align:left }
+.codexSessionInfo > strong { font-size:14px;font-weight:550 }
+.codexSessionExpanded { flex-wrap:wrap;row-gap:4px }
+.codexSessionExpanded .codexSessionInfo { flex-basis:0 }
+.codexActivity { display:flex;gap:8px;align-items:baseline;flex:0 0 100%;min-width:0;font-size:12px;text-align:left;color:#bec4ce }
+.codexActivity > span { display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap }
+.codexActivityPrompt { min-width:0 }.codexActivityTool { flex:none;max-width:45%;color:#8adced }.codexActivityTool:only-child { max-width:100% }
+.codexSessionAge { margin-inline-start:auto;text-align:right;flex:none;white-space:nowrap;font-size:12px;font-weight:400;color:#bec4ce }
+.agentProviderIcon { display:inline-grid;place-items:center;flex:none;width:14px;height:14px;box-sizing:border-box;border:1px solid currentColor;border-radius:3px;font:700 8px/1 system-ui,sans-serif;letter-spacing:-.25px;white-space:nowrap }
+.codexSession > button { flex:none }
+.codexSessionInfo { flex:1;min-width:0 }
+.codexSessionInfo > * { display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap }
+.codexUnread { color:#8ae5fa }
+.codexMore > summary { cursor:pointer }
+.libraryToolbar input { min-width:0;width:min(48%,190px);padding:6px 9px;border:1px solid #ffffff35;border-radius:9px;background:#ffffff12;color:inherit }
+.libraryScroll { flex:1 1 64px;min-height:52px;overflow:auto }
+.libraryRows { position:relative }
+.libraryVirtualRow { position:absolute;top:0;left:0;right:0;padding-bottom:5px }
+.libraryRow { height:100%;padding-block:4px }
+.libraryLabels { flex:1;min-width:0 }
+.libraryLabels > * { display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap }
+.libraryThumb { width:42px;height:42px;display:grid;place-items:center;overflow:hidden;border-radius:7px;background:#ffffff13 }
+.libraryThumb img { max-width:100%;max-height:100%;object-fit:contain }
+.shelfRow { user-select:none;cursor:grab }
+.shelfRow.selected,.shelfDrop { background:#519bbc3b;border:1px solid #82dbf570 }
+.libraryRow button { min-height:30px;padding-inline:7px }
+.pluginIcon { width:19px;height:19px;object-fit:contain;flex:none }
+.pluginDefaultIcon { font-size:16px;color:#9be4fb }
+.pluginSetting { flex-wrap:wrap;justify-content:flex-start;gap:8px }
+.pluginSetting strong { flex:1 }
+.islandNav { flex:1;min-width:0;position:relative;gap:0 }
+.categoryViewport { position:relative;flex:1;min-width:0;height:30px;overflow:hidden }
+.categoryRow { position:absolute;inset:0;display:flex;align-items:center;gap:5px }
+.categoryLeaving { pointer-events:none }
+.categoryPager { flex:none;display:flex;align-items:center;gap:4px }
+.islandNav .categoryPager > button { display:grid;place-items:center;width:28px;height:30px;padding:0;border:0;background:transparent;color:#a4a6ae }
+.islandNav .categoryPager > button:hover:not([aria-disabled=true]) { color:#f3f4f6 }
+.islandNav .categoryPager > button[aria-disabled=true] { cursor:default;opacity:.3 }
+.islandNav button:focus-visible { outline-offset:-2px }
+@media (prefers-reduced-motion:no-preference) {
+  .categoryViewport[data-direction] { --category-slide:30px }
+  .categoryViewport[data-direction=previous] { --category-slide:-30px }
+  .categoryViewport[data-direction] > [data-current] { animation:categoryGroupIn 160ms ease-out both }
+  .categoryViewport[data-direction] > .categoryLeaving { animation:categoryGroupOut 160ms ease-out both }
+}
+@keyframes categoryGroupIn { from { transform:translateY(var(--category-slide));opacity:.3 } }
+@keyframes categoryGroupOut { to { transform:translateY(calc(-1 * var(--category-slide)));opacity:.3 } }
+
+.islandNav button[data-category] { color:#a4a6ae;border:1px solid transparent;border-radius:8px }
+.islandNav button[data-category]:hover { background:#ffffff0d }
+.islandNav button[data-category][aria-pressed=true] { color:var(--category-accent);background:#242426;border-color:#ffffff12 }
+.islandNav button[data-category]:focus-visible { outline:2px solid #8ae5fa;outline-offset:1px }
+.islandNav [data-category="todo"] { --category-accent:#a0eef0;--category-ink:#007477 }
+.islandNav [data-category="music"] { --category-accent:#d6bcff;--category-ink:#7043AA }
+.islandNav [data-category="timer"] { --category-accent:#f4bad6;--category-ink:#A33C68 }
+.islandNav [data-category="translation"] { --category-accent:#efaa8c;--category-ink:#A45127 }
+.islandNav [data-category="agent"] { --category-accent:#a0e5d9;--category-ink:#007466 }
+.islandNav [data-category="shelf"] { --category-accent:#abd9f5;--category-ink:#22659B }
+.islandNav [data-category="clipboard"] { --category-accent:#b5eed2;--category-ink:#2E724D }
+.categoryGlyph { display:block;width:17px;height:17px;flex:none }
+.quickNotes[hidden],.page[hidden] { display:none }
+.quickNotes { position:relative }
+.quickNotes > .noteEditor { flex:1 1 65px;min-height:55px;overflow:auto;line-height:1.45;white-space:pre-wrap;overflow-wrap:anywhere;user-select:text }
+.quickNotes > .noteEditor:focus { border-color:#ffffff60 }
+.noteImage { display:inline-flex;align-items:center;gap:4px;margin:4px;max-width:95%;vertical-align:middle }
+.noteImage img { width:auto;height:auto;max-width:80px;max-height:64px;object-fit:contain;cursor:zoom-in }
+.noteImage button { font-size:11px;padding:3px 5px }
+.notePreview { position:absolute;inset:0;z-index:3;background:#111e;display:grid;place-items:center;padding:6px;overflow:hidden;border-radius:9px }
+.notePreview img { width:100%;height:100%;min-height:0;object-fit:contain }
+.notePreview button { position:absolute;right:6px;top:6px }
+.liquid .backdrop { display:none }
+.liquidSnapshot { position:absolute;pointer-events:none;visibility:hidden }
+.shell:not(.liquid) .liquidSnapshot { display:none }
+
+.todoWorkspace { display:grid; gap:8px; min-width:0 }
+.todoWorkspace .taskRow { min-height:32px; gap:5px }
+.todoWorkspace .taskTitle { min-width:0;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap }
+.todoWorkspace button { padding:4px 7px; flex-shrink:0 }
+.todoWorkspace button[aria-pressed=true] { background:#ffffff38 }
+.todoTools { display:flex; flex-wrap:wrap; align-items:center; gap:5px }
+.todoTools input:not([type=checkbox]) { min-width:0; max-width:100%; color-scheme:dark }
+.todoTools input[type=number] { width:6ch }
+.todoEditor { display:grid; gap:6px; padding:6px; border-radius:8px; background:#ffffff12 }
+.todoEditor.todoTools { display:flex }
+.todoWorkspace textarea { min-height:54px; resize:vertical; width:100% }
+.todoBatchRows { display:grid; gap:4px; max-height:135px; overflow:auto }
+.todoBatchRows input:not([type=checkbox]) { flex:1 }
+.todoCalendar { display:grid; grid-template-columns:repeat(7,minmax(0,1fr)); gap:3px; text-align:center }
+.todoCalendar button:disabled { opacity:.35 }
+.todoNote { white-space:pre-wrap; overflow-wrap:anywhere }
+
+.capsuleCodexIcon { margin-right:5px; color:#a8dce9; font-style:normal }
+.codexInlineNotice { display:flex; align-items:center; justify-content:space-between; gap:8px; flex:none; text-align:left; padding:4px 8px; color:#c8eff7; background:#263d48a6 }
+.codexSessionOpen { width:100%; text-align:left }
+.codexSession:hover,.codexSession:focus-within { background:#ffffff0d }
+.codexSessionOpen:focus-visible { outline:2px solid #86daee; outline-offset:-2px }
+.page.agent { overflow:hidden;gap:10px }
+.page.agent > .codexSessionList { flex:1 1 0;min-height:0;display:flex;flex-direction:column;overflow-y:auto;scrollbar-gutter:stable }
+.codexSessionList > section { flex:none;min-width:0 }
+.codexSessionInfo > strong:focus-visible { outline:2px solid #86daee;outline-offset:-2px }
+.codexPanelToolbar { flex:none;justify-content:space-between;gap:10px;position:relative;z-index:1 }
+.codexPanelToolbar h2 { margin:0;font-size:15px;font-weight:600;line-height:22px;color:var(--type-primary) }
+.agentHeading,.agentQuotaList { display:flex;align-items:center;gap:6px;min-width:0 }
+.agentQuotaList .codexQuotaTrigger[aria-pressed="true"] { background:#ffffff19 }
+.workbuddyQuota .workbuddyCredits { stroke:#73d5c1 }
+.workbuddyQuota svg text { fill:#73d5c1;stroke:none;font-size:7px;font-weight:700 }
+.workbuddyQuota .workbuddyFilterMark { display:grid;place-items:center;width:26px;height:26px;font-size:10px;color:#73d5c1 }
+.quotaProvider-claude .quotaShort { stroke:#efa779 }
+.quotaProvider-claude .quotaLong { stroke:#edcf9d }
+.codexPanelToolbar .codexQuotaTrigger { background:transparent }
+.codexPanelToolbar .codexQuotaTrigger:hover { background:#ffffff0d }
+.codexTitlePreview { position:absolute;top:100%;left:0;right:10px;z-index:2;padding:8px 10px;border-radius:8px;background:#181e27;color:#eee;overflow-wrap:anywhere;pointer-events:none }
+.codexPanelToolbar .codexQuotaDetail { left:auto;right:0 }
+.codexQuota { position:relative }
+.codexQuotaTrigger { display:flex; align-items:center; gap:7px; padding:2px 6px; border-radius:8px; font-size:12px; font-variant-numeric:tabular-nums }
+.codexQuotaTrigger svg { width:26px; height:26px; overflow:visible; fill:none; stroke-width:2 }
+.quotaTrack { stroke:#ffffff30 }
+.quotaShort { stroke:#8adced }
+.quotaLong { stroke:#c4a9f5 }
+.codexQuotaTrigger span:first-of-type { color:#8adced }
+.codexQuotaTrigger span:last-of-type { color:#c4a9f5 }
+.quotaExpired { opacity:.55 }
+.codexQuotaTrigger:focus-visible { outline:2px solid #8adced }
+.codexQuotaDetail { position:absolute; pointer-events:none; z-index:3; top:100%; right:0; width:min(255px,62vw); display:grid; gap:6px; padding:9px 10px; border-radius:9px; border:1px solid #ffffff30; background:#181e27; font-size:12px }
+.codexQuotaDetail > div { display:grid; grid-template-columns:auto 1fr; column-gap:7px }
+.codexQuotaDetail > div small { grid-column:2 }
+.page.shelf { gap:12px;overflow:hidden }
+.page.shelf > .libraryScroll { flex:1 1 0;min-height:0;overflow-y:auto;scrollbar-gutter:stable }
+.shelfToolbar strong { font-size:15px;font-weight:600 }
+.shelfToolbar input { height:32px;font-size:13px }
+.shelfCards { display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;flex-shrink:1;min-height:0;overflow-y:auto;align-content:start }
+.shelfCard,.shelfAddSlot { position:relative;display:grid;justify-items:center;align-content:start;gap:8px;min-width:0;min-height:136px;padding:7px 4px;border:1px solid transparent;border-radius:10px }
+.shelfRow:hover,.shelfRow:focus-within { background:#ffffff0d }
+.shelfRow.selected { background:#82dbf51a;border-color:#82dbf56e }
+.shelfRow:focus-visible { outline:2px solid #b7e9fa;outline-offset:-2px }
+.shelfCard .libraryLabels { width:100%;display:grid;gap:3px;text-align:center }
+.shelfRow .libraryLabels .shelfName { display:flex;min-width:0;width:100%;font-size:12px;font-weight:600;line-height:16px;white-space:nowrap }
+.shelfName .shelfStem { overflow:hidden;text-overflow:ellipsis;min-width:0 }
+.shelfName .shelfExtension { flex:none;opacity:.82 }
+.shelfCard .shelfName { justify-content:center }
+.shelfRow .libraryLabels small { display:block;font-size:11px;line-height:14px;color:#d2dbe5b3;font-variant-numeric:tabular-nums }
+.shelfArtwork { display:block;width:52px;height:52px;object-fit:contain;pointer-events:none;flex:none }
+.shelfRow .toolActions { align-items:center;flex-wrap:nowrap;justify-content:center;gap:2px;height:24px;opacity:0;pointer-events:none }
+.shelfRow:is(:hover,:focus-within,.selected) .toolActions { opacity:1;pointer-events:auto }
+.shelfRow .toolActions button { display:grid;place-items:center;width:22px;min-width:22px;height:24px;min-height:24px;padding:0;background:transparent;border-radius:5px }
+.shelfRow .toolActions button:hover:enabled { background:#ffffff1a }
+.shelfRow .toolActions button:focus-visible { outline:2px solid #b7e9fa;outline-offset:-2px }
+.shelfRow .toolActions button[aria-pressed="true"] { color:#9fe5ff }
+.shelfAddSlot { border-style:dashed;border-color:#b9e9ff48;place-content:center;color:#c3eaffb3;font-size:20px }
+.shelfVirtualPair { position:absolute;top:0;left:0;right:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;height:48px }
+.shelfCompact { position:relative;display:grid;grid-template-columns:28px minmax(0,1fr);align-items:center;gap:8px;min-width:0;height:48px;padding:3px 6px;border:1px solid transparent;border-radius:8px }
+.shelfCompact .shelfArtwork { width:28px;height:28px }
+.shelfCompact .libraryLabels { display:grid;gap:3px;min-width:0 }
+.shelfCompact .toolActions { position:absolute;right:4px;top:11px }
+.shelfCompact:is(:hover,:focus-within,.selected) .libraryLabels { padding-right:94px }
+.shelfPathTooltip { display:none;position:absolute;top:100%;left:0;max-width:440px;z-index:20;padding:5px 7px;border-radius:5px;background:#20232bf5;color:#fff;font-size:11px;white-space:normal;overflow-wrap:anywhere;pointer-events:none }
+.shelfRow:focus-visible > .shelfPathTooltip,.shelfRow:has(:focus-visible) > .shelfPathTooltip { display:block }
+
+.shelfCard:hover,.shelfCard:focus-within { background:#ffffff0d }
+.shelfCard.selected { background:#82dbf51a;border-color:#82dbf56e }
+.shelfCard .libraryLabels { width:100%;min-height:34px;text-align:center }
+.shelfRow .libraryLabels strong { font-size:14px;font-weight:500;line-height:18px }
+.shelfRow .libraryLabels small { font-size:12px;line-height:16px }
+.shelfCard .libraryLabels strong,.shelfCard .libraryLabels small { display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap }
+.shelfArtwork { display:block;width:52px;height:52px;object-fit:contain;pointer-events:none }
+.shelfCard .toolActions { align-self:end;align-items:center;flex-wrap:nowrap;justify-content:center;gap:3px;height:30px;opacity:0;pointer-events:none }
+.shelfCard:is(:hover,:focus-within,.selected) .toolActions { opacity:1;pointer-events:auto }
+.shelfCard .toolActions button { padding-inline:4px;font-size:12px;white-space:nowrap }
+.shelfAddSlot { border-style:dashed;border-color:#b9e9ff48;place-content:center;color:#c3eaffb3;font-size:20px }
+
+/* Timer owns its own fixed, non-scrolling row. Music transport styles stay independent. */
+.page.timer { overflow:hidden;gap:0 }
+.page.timer > .timerLayout { flex:1 1 0;min-height:0 }
+.timerLayout { position:relative;display:flex;align-items:center;justify-content:space-between;gap:16px;min-width:0;min-height:0;padding:0 2px;overflow:hidden }
+.timerReadout { flex:1 1 0;min-width:0;height:100%;display:flex;align-items:center;white-space:nowrap }
+.timerDigits { flex:none;display:inline-block;line-height:1;font-family:"Segoe UI","Microsoft YaHei",sans-serif;font-weight:500;font-variant-numeric:tabular-nums;letter-spacing:-.025em;white-space:nowrap }
+.timerControls { display:flex;flex:none;align-items:center;gap:8px }
+.timerControls button { display:grid;place-items:center;flex:none;width:44px;height:44px;padding:0;background:transparent;color:#efefec;border-radius:10px;transition:color 120ms ease,transform 120ms ease }
+.timerControls button:hover:enabled { color:#fff }
+.timerControls button:active:enabled { transform:scale(.92) }
+.timerControls button:focus-visible { outline:2px solid #c8e5f0;outline-offset:-2px }
+.timerControls button:disabled { opacity:.4;cursor:default }
+.timerLiveError { position:absolute;width:1px;height:1px;padding:0;border:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap }
+@media (prefers-reduced-motion:reduce) { .timerControls button { transition:none }.timerControls button:active:enabled { transform:none } }
+
+.aboutMark{flex:none;width:36px;height:36px;object-fit:contain}.aboutLogActions{flex-wrap:wrap}.aboutLogActions .toolActions{flex-wrap:wrap}.settingsCard details{overflow-wrap:anywhere;padding:6px 0}
+.controlRoundness{flex-wrap:wrap}.controlRoundness input[type=range]{min-width:90px;flex:1}.controlRoundness input[type=number]{width:86px}
+.capsuleBar .capsuleMusicOpen { display:flex;align-items:center;gap:4px }
+.capsuleMusicOpen > span { flex:1;min-width:0 }
+.capsuleWave { flex:0 0 24px;height:24px;display:flex;align-items:center;justify-content:center;gap:2px;color:#efefec }
+.capsuleWave > i { width:2px;height:12px;background:currentColor;border-radius:2px;transform:scaleY(.48) }
+.capsuleWave > i:nth-child(2) { transform:scaleY(.82);animation-delay:-230ms }
+.capsuleWave > i:nth-child(3) { transform:scaleY(.65);animation-delay:-510ms }
+.capsuleWave > i:nth-child(4) { transform:scaleY(.34);animation-delay:-720ms }
+@media (prefers-reduced-motion:no-preference) {
+  .shell.capsule .capsuleWave > i { animation-name:capsuleWaveBeat;animation-duration:980ms;animation-timing-function:ease-in-out;animation-iteration-count:infinite }
+}
+@keyframes capsuleWaveBeat {
+  0%,100% { transform:scaleY(.36) }
+  47% { transform:scaleY(.92) }
+  70% { transform:scaleY(.54) }
+}
+
+.taskExportActions { flex-wrap:wrap;justify-content:flex-start }
+
+
+.page.todo > .todoJournal { flex:1 0 auto; grid-template-rows:auto auto minmax(192px,1fr) }
+.todoJournal > .journalEditor { min-height:180px;align-self:stretch }
+.todoJournal .journalEditor textarea { height:100%;min-height:180px;resize:none;overflow-y:auto }
+.page.todo > .todoJournal { display:flex;flex-direction:column;grid-template-rows:none }.todoJournal > .journalEditor { flex:1 0 192px;grid-template-rows:minmax(0,1fr) }.todoJournal > :not(.journalEditor) { flex-shrink:0 }
+
+
+.page.clipboard { overflow:hidden;gap:10px;color:#f3f4f6 }
+.clipToolbar { display:flex;align-items:center;justify-content:space-between;gap:8px }
+.clipToolbar strong { font-size:15px;font-weight:600 }
+.clipToolbar input { box-sizing:border-box;height:32px;line-height:1.2;font-size:13px;font-weight:400 }
+.clipToolbar input::placeholder,.clipRename input::placeholder { color:#bec4ce }
+.clipRename input { flex:1;min-width:0 }
+.page.clipboard > .libraryScroll { flex:1 1 0;min-height:0;overflow:auto;scrollbar-gutter:stable;border-radius:8px }
+.page.clipboard .libraryVirtualRow { padding-bottom:4px }
+.clipRow { box-sizing:border-box;height:100%;display:flex;align-items:center;gap:8px;padding:0 6px;border-bottom:1px solid #ffffff1a }
+.clipRow:hover,.clipRow:focus-within { background:#ffffff0d }
+.clipRow .libraryThumb { flex:none;width:36px;height:36px;color:#bec4ce }
+.clipRow strong { font-size:14px;font-weight:550 }
+.clipRow small { font-size:12px;font-weight:400;color:#bec4ce }
+.clipActions { display:flex;flex:none;gap:2px }
+.clipActions button { display:grid;place-items:center;width:30px;height:32px;box-sizing:border-box;padding:0;background:transparent;border:0;color:#bec4ce }
+.clipActions button:not(:disabled):hover { color:#f3f4f6;background:#ffffff15 }
+.clipActions button[aria-pressed=true] { color:#8adced }
+.clipActions button[aria-pressed=true] svg { fill:currentColor }
+.clipActions button:focus-visible { outline:2px solid #8adced;outline-offset:-2px }
+
+.page.todo { overflow:hidden }
+.page.todo > .todoWorkspace { display:flex;flex:1 1 0;min-height:0;flex-direction:column;gap:10px;color:#f3f4f6 }
+.todoTabs { flex:none;min-height:32px }
+.todoTabs .todoTools { gap:4px }
+.todoTabs button { height:28px;font-size:13px;font-weight:550;background:transparent }
+.todoTabs button[aria-pressed=true] { background:#ffffff20 }
+.todoTabs button[aria-expanded] { width:32px;height:32px }
+.todoContent { flex:1 1 0;min-height:0;overflow:auto;scrollbar-gutter:stable }
+.todoContentFlow { min-height:100%;display:flex;flex-direction:column;gap:10px }
+.todoGroupHeader { display:flex;justify-content:space-between;gap:8px;margin-bottom:4px }
+.todoGroupHeader,.todoListRow small { font-size:12px;color:#bec4ce;font-variant-numeric:tabular-nums }
+.todoGroupHeader strong { font-weight:550 }
+.todoDateGroup + .todoDateGroup { margin-top:2px }
+.todoWorkspace .todoListRow { display:flex;align-items:center;position:relative;gap:8px;min-height:40px }
+.todoListRow::after { content:"";position:absolute;bottom:0;left:40px;right:0;border-bottom:1px solid #ffffff1a;pointer-events:none }
+.todoListRow:hover,.todoListRow:focus-within { background:#ffffff0d }
+.todoWorkspace .todoListRow .taskTitle { font-size:14px;font-weight:550;padding:0 }
+.todoListRow input { appearance:none;box-sizing:border-box;width:32px;height:32px;margin:0;flex:none;display:grid;place-items:center;color:inherit }
+.todoListRow input::before { content:"";box-sizing:border-box;width:16px;height:16px;border:1px solid #bec4ce;border-radius:50% }
+.todoListRow input:checked::before { content:"✓";font-size:12px;text-align:center }
+.todoListRow input:checked + .taskTitle { color:#bec4ce }
+.todoListRow .todoMore { width:32px;height:32px;background:transparent }
+.todoListRow:hover .todoReorder,.todoListRow .todoReorder:focus-visible { opacity:1 }
+.todoRecordCheck { width:32px;flex:none;text-align:center;color:#bec4ce }
+.todoActionMenu { position:fixed;inset:auto;margin:0;padding:4px;width:144px;border:1px solid #ffffff30;border-radius:8px;background:#202329;color:#f3f4f6 }
+.todoActionMenu button { display:block;width:100%;text-align:left;min-height:30px;background:transparent }
+.todoActionMenu button:hover { background:#ffffff18 }
+.todoActionMenu button:last-child { border-top:1px solid #ffffff1a }
+.todoJournalDate { display:grid;grid-template-columns:32px minmax(0,1fr) 32px;align-items:center }
+.todoJournalDate button { height:32px;font-size:13px;font-weight:550 }
+.todoJournalDate button:nth-child(2) { justify-self:center;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap }
+.todoBackToday { align-self:flex-end }
+.todoJournal .journalEditor { flex:1 0 auto;display:flex;padding:0 }
+.todoJournal .journalEditor textarea { box-sizing:border-box;height:auto;min-height:180px;flex:1;padding:12px;font-size:14px;font-weight:400;line-height:22px }
+
+.todoJournal .todoContentFlow { height:100% }
+.todoJournal .journalEditor { border:0;background:transparent;min-height:180px }
+.todoJournal .journalEditor textarea { border:1px solid #ffffff30;background:transparent }
+.todoListRow input:focus-visible,.todoRecordRow .taskTitle:focus-visible { outline:2px solid #8ae5fa;outline-offset:-2px }
+
+.todoEmpty { margin:0;font-size:12px;line-height:18px;color:#bec4ce }
+
+.todoEmpty.todoRecordEmpty { font-size:15px;font-weight:500;line-height:22px }
+.todoWorkspace .todoRecordRow .taskTitle { font-size:15px }
+.todoRecordRow > small { flex:none;white-space:nowrap }
+
+.todoEmpty.todoPlanEmpty { font-size:15px }
+
+/* Built-in typography roles: content first, compact controls, quieter metadata. */
+:root {
+  --type-primary:#f3f4f6;
+  --type-secondary:#bec4ce;
+
+  --type-list-size:14px;
+  --type-list-weight:550;
+  --type-list-line:20px;
+  --type-reading-line:22px;
+  --type-control-size:13px;
+  --type-control-line:18px;
+  --type-meta-size:12px;
+  --type-meta-line:18px;
+}
+:is(.clipToolbar,.shelfToolbar) strong,.settingsGroup h2 { font-size:15px;font-weight:600;line-height:22px;color:var(--type-primary) }
+.todoWorkspace .todoListRow .taskTitle,.codexSessionInfo > strong,.clipRow strong,.shelfCompact .libraryLabels .shelfName {
+  font-size:var(--type-list-size);font-weight:var(--type-list-weight);line-height:var(--type-list-line);color:var(--type-primary);
+}
+.todoWorkspace .todoListRow input:checked + .taskTitle { color:var(--type-secondary) }
+.todoWorkspace .todoRecordRow .taskTitle { font-size:15px }
+.todoEmpty.todoPlanEmpty,.todoEmpty.todoRecordEmpty { font-size:15px;font-weight:500;line-height:22px;color:var(--type-secondary) }
+.todoJournal .journalEditor textarea,.page.translation :is(textarea,.translationOutput) {
+  font-size:14px;font-weight:400;line-height:var(--type-reading-line);color:var(--type-primary);overflow-wrap:anywhere;
+}
+.page.translation .translationOutput { white-space:pre-wrap }
+.page.translation .translationLanguages,.page.translation .translateAction button,.todoTabs button,.todoJournalDate button,
+.todoActionMenu button,.settingsContent button:not([aria-label^="减少"]):not([aria-label^="增加"]) {
+  font-size:var(--type-control-size);font-weight:500;line-height:var(--type-control-line);
+}
+:is(.clipToolbar,.shelfToolbar) input,.clipRename input,.settingsRow :is(select,input:not([type=checkbox]):not([type=range])) {
+  font-size:var(--type-control-size);font-weight:400;line-height:var(--type-control-line);
+}
+:where(.page.todo,.page.agent,.page.music,.page.translation,.page.clipboard,.page.shelf) :is([role=status],[role=alert]),
+.todoGroupHeader,.todoListRow small,.codexSessionAge,.codexActivity,.clipRow small,
+.shelfCompact .libraryLabels small,.playerTimeline small,.translationLanguages small,.codexQuotaDetail,.shelfPathTooltip {
+  font-size:var(--type-meta-size);line-height:var(--type-meta-line);color:var(--type-secondary);
+}
+.todoListRow small,.codexSessionAge,.playerTimeline small,.music-progress,.settingsRow input[type=number],.capsuleTimer {
+  font-variant-numeric:tabular-nums;
+}
+.codexSessionAge,.clipRow small,.todoListRow small,.shelfCompact .libraryLabels small,.playerTimeline small { font-weight:400 }
+.musicPlayer .playerTrack strong { color:var(--type-primary) }
+.shelfCard .libraryLabels .shelfName { font-size:12px;font-weight:600;line-height:16px;color:var(--type-primary) }
+.shelfCard .libraryLabels small { font-size:11px;line-height:14px;color:var(--type-secondary) }
+.settingsContent h1 { font-size:20px;font-weight:600;line-height:28px;color:var(--type-primary) }
+.settingsRow { font-size:14px;line-height:20px;overflow-wrap:anywhere }
+.settingsRow :is([role=status],[role=alert],small),p.settingsRow,.settingsVersion { font-size:12px;line-height:18px;color:var(--type-secondary) }
+p.settingsRow { display:block }
+.settingsRow input[type=number] { text-align:right }
+.capsuleBar .open span { font-size:13px;font-weight:600;line-height:18px }
+.capsuleBar .open small { font-size:12px;line-height:18px }
+
+.todoWorkspace .todoAddForm { display:flex;flex-direction:column;align-items:stretch;gap:8px;margin-bottom:2px }
+.todoAddForm > input { box-sizing:border-box;width:100%;height:36px;font-size:14px }
+.todoAddForm > input:focus-visible { outline-width:1px;outline-offset:-1px }
+.todoAddControls { display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap }
+.todoAddControls .todoTools { gap:6px }
+.todoAddControls :is(button,input) { box-sizing:border-box;height:32px;font-size:13px;line-height:18px }
+.todoAddControls input[type=date] { width:146px;font-variant-numeric:tabular-nums }
+.todoAddActions { margin-inline-start:auto }
+.todoAddSubmit:not(:disabled) { background:#8adced;color:#11242b }
+.todoAddSubmit:not(:disabled):hover { background:#b2ebf7 }
+
+/* Secondary views share the add-task form rhythm and action alignment. */
+.secondaryForm { display:grid;gap:8px;background:transparent;padding:0;margin-bottom:2px }
+.todoWorkspace .todoAddForm[hidden] { display:none }
+.secondaryControls,.secondaryActions { display:flex;gap:8px;align-items:center;flex-wrap:wrap;min-width:0 }
+.secondaryControls { justify-content:space-between }
+.secondaryActions { justify-content:flex-end;margin-inline-start:auto }
+.secondaryControls button,.secondaryActions button,.focusPresets button { min-height:32px;font-size:13px }
+.secondaryPrimary:not(:disabled) { background:#8adced;color:#11242b }
+.secondaryPrimary:not(:disabled):hover { background:#b2ebf7 }
+.secondaryForm > input { box-sizing:border-box;width:100%;height:36px;font-size:14px }
+.secondaryForm input[type=date],.focusPresets input { height:32px;box-sizing:border-box }
+.focusPresets input { width:6ch }
+.focusPresets { gap:8px }
+.batchForm > small,.batchForm .secondaryControls > span,.secondaryForm > [role=status] { color:var(--type-secondary);font-size:12px;line-height:18px }
+.todoBatchRows { max-height:135px;overflow:auto }
+.todoBatchRows > label { display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:8px;min-width:0 }
+.todoBatchRows input:not([type=checkbox]) { min-width:0 }
+.page.translation { overflow:hidden;gap:10px }
+.translationContent { min-height:0;flex:1 1 auto;overflow:auto;display:grid;gap:12px;align-content:start }
+.translationContent :is(label,section) { display:grid;gap:8px }
+.translationContent :is(label,strong) { font-size:13px;font-weight:550 }
+.translationContent textarea { box-sizing:border-box;width:100%;min-height:76px }
+.page.translation .translationOutput { min-height:32px;color:var(--type-secondary) }
+.translateAction { display:flex;justify-content:flex-end }
+.quickNotes { overflow:hidden;gap:10px }
+.quickNotesToolbar { flex:none;gap:6px }
+.quickNotesToolbar strong { min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:15px;font-weight:600;line-height:22px }
+.quickNotesStatus { flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:right;color:var(--type-secondary);font-size:12px;line-height:18px }
+.quickNotesToolbar button { flex:none;min-height:32px }
+.quickNotesIcon { display:grid;place-items:center;width:32px;height:32px;padding:0;background:transparent;color:#bec4ce }
+.quickNotesIcon:hover,.quickNotesAdd { background:#ffffff15 }
+.quickNotesAdd { color:#9de1f5 }
+.quickNotes > .noteEditor { min-height:0;flex:1 1 auto;font-size:14px;font-weight:400;line-height:22px }
+.quickNotesList { flex:1 1 0;min-height:0;scrollbar-gutter:stable;border-radius:8px }
+.quickNotesRows:has(:focus-visible) { mask-image:none !important }
+.quickNotesRow { width:100%;height:56px;background:transparent;border-radius:0;text-align:left;color:#f3f4f6 }
+.quickNotesEmpty { display:grid;gap:4px;padding:12px 6px }
+.quickNotesEmpty strong { font-size:14px;font-weight:550;line-height:20px }
+.quickNotesEmpty small { color:var(--type-secondary);font-size:12px;line-height:18px }
+.noteImage [role=button] { cursor:zoom-in }
+.quickNotes .noteImage { max-width:100% }
+.quickNotes > [role=status],.quickNotes [role=alert],.settingsHint { color:var(--type-secondary);font-size:12px;line-height:18px }
+.settingsContent .settingsGroup { margin-bottom:12px }
+.settingsContent .settingsRow { min-width:0;gap:8px }
+.settingsContent .settingsRow > :is(.toolActions,select,input[type=range]) { max-width:100%;margin-inline-start:auto }
+.settingsContent .toolActions { flex-wrap:wrap;justify-content:flex-end }
+.settingsContent .roundnessRow { display:grid;grid-template-columns:minmax(0,2fr) minmax(56px,1fr);align-items:center;gap:8px }
+.settingsContent .roundnessRow > input[type=range] { width:100%;margin:0 }
+.settingsContent .roundnessRow > .settingsRow { flex-wrap:wrap }
+.settingsContent .connectionSummary { font-weight:600;color:var(--type-primary) }
+.settingsContent .releaseEntry { display:grid;grid-template-columns:auto minmax(0,1fr);align-items:baseline }
+.releaseEntry strong,.aboutLogActions > span { font-variant-numeric:tabular-nums }
+.settingsContent .pluginSetting { flex-wrap:wrap;justify-content:flex-start }
+.pluginSetting > button:first-of-type { margin-inline-start:auto }
+.clipRename { flex-wrap:wrap;gap:8px }
+.clipRename input { height:36px;box-sizing:border-box }
+.codexQuotaDetail { gap:8px;overflow-wrap:anywhere }
+.todoActionMenu button:last-child { margin-top:4px;padding-top:6px }
+:where(.page:not(.pluginPanel)) > :is(small[role=status],small[role=alert],small.muted) { color:var(--type-secondary);font-size:12px;line-height:18px;overflow-wrap:anywhere }
+
+.settingsRow input[id^="shortcut-"] { width:154px }
+
+
+.settingsWindow :is(input:not([type]),input[type=text],input[type=number],input[type=search],input[type=url],input[type=email],input[type=password],textarea) {
+  color-scheme:dark;box-sizing:border-box;min-width:0;max-width:100%;min-height:30px;
+  padding:4px 8px;border:1px solid #ffffff30;border-radius:7px;
+  background:#ffffff10;color:#f3f4f6;
+}
+.settingsWindow :is(input:not([type]),input[type=text],input[type=number],input[type=search],input[type=url],input[type=email],input[type=password],textarea):disabled {
+  color:#bec4ce;opacity:.7;
+}
+
+/* Keep keyboard focus visible without drawing an outline on pointer focus. */
+:root:not([data-keyboard-focus]) :focus { outline:none !important }
+:root[data-keyboard-focus] :focus-visible,
+:root[data-keyboard-focus] .noteEditor:focus {
+  outline:1px solid #d6d9df !important;
+  outline-offset:-1px !important;
+}
+:root[data-keyboard-focus] .quickNotes :focus-visible,
+:root[data-keyboard-focus] .quickNotes > .noteEditor:focus { outline-color:#9de1f5 !important }
+@media (forced-colors:active) {
+  :root[data-keyboard-focus] :focus-visible,
+  :root[data-keyboard-focus] .noteEditor:focus { outline-color:Highlight !important }
+}
+.pomoPanel{display:flex;flex:1;flex-direction:column;gap:8px;min-height:0;color:#f3f4f6;text-shadow:0 1px 5px #000c}
+.panelBody:has(.pomoPanel){gap:8px}
+.pomoRow{display:flex;flex:none;flex-direction:column;align-items:center;gap:4px}
+.pomoReading,.pomoControlRow,.pomoActions{display:flex;align-items:center;gap:8px}
+.pomoReading strong{font-size:42px;font-variant-numeric:tabular-nums;line-height:1;white-space:nowrap;text-align:center;min-width:6ch}
+.pomoStatus{width:170px;text-align:center;color:#edf0f4;font-size:12px}
+.pomoArt{width:24px;height:24px;flex:none}
+.pomoActions button{display:grid;place-items:center;width:44px;height:44px;padding:0;color:inherit;background:transparent;border-radius:10px;flex:none;filter:drop-shadow(0 1px 2px #000b)}
+.pomoActions button:hover:not(:disabled),.pomoSummary:hover:not(:disabled){background:#ffffff16;color:#fff}
+.pomoActions button:focus-visible,.pomoSummary:focus-visible,.pomoConfig :focus-visible{outline:2px solid #d6f4ff;outline-offset:-2px}
+.pomoHidden{visibility:hidden}
+.pomoSummary{font-size:12px;color:inherit;min-height:28px;background:transparent;padding:0 5px;border-radius:6px;text-shadow:inherit}
+.pomoConfig{display:flex;justify-content:center;align-items:flex-start;flex-wrap:wrap;gap:8px;overflow:auto;min-height:0;padding:2px 4px 4px;font-size:12px;color:#edf0f4}
+.pomoConfig label{white-space:nowrap}
+.pomoConfig input{width:54px;color-scheme:dark}
+.pomoConfig small{flex-basis:100%;text-align:center}
+.compactPanel:has(.pomoPanel){padding-block:8px;gap:4px}
+.compactPanel .pomoRow{flex-direction:row;justify-content:center;gap:8px}
+.compactPanel .pomoReading strong{font-size:36px}
+.compactPanel .pomoPanel{gap:4px}
+.pomoRipple{animation:pomoRipple 2s ease-in-out infinite alternate}
+.pomoArt.paused .pomoRipple{animation:none}
+@keyframes pomoRipple{to{transform:translateY(1.5px)}}
+@media(prefers-reduced-motion:reduce){.pomoRipple{animation:none}}
+.capsuleBar .pomoArt{width:18px;height:18px;vertical-align:middle}
+.panelBody:has(.pomoPanel){gap:16px}
+.pomoPanel{gap:4px;container-type:inline-size}
+.pomoPanel .pomoRow{display:grid;grid-template-columns:40px minmax(0,1fr) auto;grid-template-rows:var(--pomo-time-size,48px) auto;column-gap:12px;row-gap:4px}
+.pomoRow .pomoArt{width:40px;height:40px;grid-row:1 / span 2}
+.pomoReading{display:contents}
+.pomoReading strong{grid-column:2;grid-row:1;font-size:var(--pomo-time-size,48px);text-align:left;min-width:0}
+.pomoReading small{grid-column:2;grid-row:2;font-size:12px;color:#bec4ce}
+.pomoActions{grid-column:3;grid-row:1;margin-right:16px}
+.pomoSummarySlot{margin-left:52px;height:26px;flex:none}
+.pomoSummary{min-height:26px;color:#bec4ce}
+.pomoConfig{justify-content:flex-start;margin-left:52px}
+.compactPanel:has(.pomoPanel){gap:4px}
+.compactPanel .pomoPanel{--pomo-time-size:36px}
+.compactPanel .pomoPanel .pomoRow{grid-template-rows:44px auto}
+.compactPanel .pomoSummarySlot,.compactPanel .pomoSummary{height:22px;min-height:22px}
+@container (max-width:340px){.pomoActions{margin-right:0}}
+
+/* Horizontal entrance groups share one value, with opposite signs for trailing controls.
+   Gate the transforms so resting pages retain their original stacking contexts. */
+.shell[data-side-entrance] :is(
+  .panelBody > header > .islandNav,
+  .panelBody > .codexInlineNotice,
+  .panelBody > .todoTools,
+  .page.music .musicPlayer > *,
+  .page.timer .timerReadout,
+  .page.todo .todoTabs > :first-child,
+  .page.todo .todoContent,
+  .page.agent .agentHeading,
+  .page.agent > :not(.codexPanelToolbar),
+  :is(.page.clipboard,.page.shelf) .libraryToolbar > :first-child,
+  :is(.page.clipboard,.page.shelf) > :not(.libraryToolbar),
+  .page.clipboard > .clipRename,
+  .page.translation .translationLanguages > span,
+  .page.translation .translationContent,
+  .panelBody > :is(.pomoPanel,.quickNotes)
+) { translate: var(--panel-side-offset) 0; }
+.shell[data-side-entrance] :is(
+  .panelBody > header > .actions,
+  .page.timer .timerControls,
+  .page.todo .todoTabs > :last-child,
+  .page.agent .agentQuotaList,
+  :is(.page.clipboard,.page.shelf) .libraryToolbar:not(.clipRename) > :not(:first-child),
+  .page.translation .translationLanguages > small,
+  .page.translation .translateAction
+) { translate: calc(-1 * var(--panel-side-offset)) 0; }
+
+/* Selected category expands in the same flex row as its neighbors. */
+.islandNav .categoryRow > button[data-nav-id] { box-sizing:border-box;display:flex;flex:none;justify-content:flex-start;align-items:center;width:25px;height:30px;padding:0 3px;gap:0;overflow:hidden }
+.islandNav .categoryRow > button[data-nav-id] > :first-child { flex:none;width:17px;height:17px }
+.islandNav .categoryName { font-size:13px;line-height:18px;font-weight:500;white-space:nowrap }
+.islandNav .categoryRow > button > .categoryName { min-width:0;overflow:hidden;text-overflow:ellipsis;opacity:0 }
+.islandNav > .categoryMeasure { position:absolute;visibility:hidden;pointer-events:none;display:flex;width:0;height:0;overflow:hidden }
+.categoryMeasure > .categoryName { flex:none }
+.panelBody > header { align-items:flex-start }
+.islandNav .categoryRow > button[data-nav-id][aria-pressed="true"] { width:var(--selected-category-width);padding:0 7px;gap:6px;border-radius:999px;border:1px solid #fff;background:#fff;color:#17181a }
+.islandNav .categoryRow > button[data-nav-id][aria-pressed="true"] > .categoryName { opacity:1 }
+.islandNav[data-compact-category] .categoryRow > button[data-nav-id][aria-pressed="true"] { justify-content:center;padding:0;gap:0 }
+.islandNav[data-compact-category] .categoryRow > button[data-nav-id] > .categoryName { display:none }
+.islandNav .categoryRow > button:focus-visible { outline:2px solid #8ae5fa;outline-offset:-2px }
+.panelBody > header > .actions { flex:none }
+
+
+/* Keep navigation compact until the shell and content finish settling. */
+@media (prefers-reduced-motion:no-preference) {
+  .shell.panel[data-category-wait] .islandNav .categoryRow > button[data-nav-id][data-nav-id] { width:25px;height:30px;padding:0 3px;gap:0;transition:none }
+  .shell[data-category-wait] .islandNav .categoryRow > button[data-nav-id][aria-pressed="true"] { border:1px solid transparent;background:transparent;color:#a4a6ae;border-radius:8px }
+  .shell[data-category-wait] .islandNav .categoryRow > button[data-nav-id] > .categoryName { opacity:0 }
+}
+
+@media (prefers-reduced-motion:no-preference) {
+  .shell.panel:not([data-category-wait]) .islandNav:not([data-paging]):not([data-compact-category]) .categoryRow > button[data-nav-id][aria-pressed="true"] {
+    animation: categoryCapsuleRebound 380ms both;
+  }
+}
+@keyframes categoryCapsuleRebound {
+  0% { width:25px;padding-inline:3px;gap:0;animation-timing-function:cubic-bezier(.3,0,.2,1) }
+  72% { width:var(--category-peak-width);padding-inline:7px;gap:6px;animation-timing-function:cubic-bezier(.42,0,.58,1) }
+  100% { width:var(--selected-category-width);padding-inline:7px;gap:6px }
+}
+
+
+
+.islandNav .categoryRow > button[data-category][aria-pressed="true"] > .categoryGlyph { color:var(--category-ink) }
+@media (prefers-reduced-motion:no-preference) {
+  .shell[data-category-wait] .islandNav .categoryRow > button[data-category][aria-pressed="true"] > .categoryGlyph { color:inherit }
+}
+
+.pluginTomatoIcon { display:block;flex:none }
+.islandNav .pluginTomatoIcon { color:#a4a6ae }
+.islandNav .categoryRow > button[aria-pressed="true"] > .pluginTomatoIcon { color:#ad4037 }
+@media (prefers-reduced-motion:no-preference) {
+  .shell[data-category-wait] .islandNav .categoryRow > button[aria-pressed="true"] > .pluginTomatoIcon { color:#a4a6ae }
+}
+
+.settingsNav { align-self:stretch;min-height:0;overflow:auto }
+.settingsNavGroup { display:flex;flex-direction:column;gap:4px }
+.settingsNavGroup > span { padding:6px 12px 2px;color:#bec4ce;font-size:12px }
+.settingsNavGroup + .settingsNavGroup { margin-top:6px }
+.settingsAdvanced > summary { cursor:pointer;color:#f3f4f6;font-size:14px;padding:8px 0 }
+.settingsAdvanced > .settingsGroup { margin-top:10px }
+@media(max-width:520px) {
+  .settingsNav { max-height:105px;flex-wrap:nowrap;flex-direction:column }
+  .settingsNavGroup { flex-direction:row;align-items:center;flex-wrap:wrap;width:100% }
+  .settingsNavGroup > span { flex-basis:100% }
+}
+
+/* Settings layout: one alignment line, shared spacing and control groups. */
+.settingsLayout { grid-template-columns:136px minmax(0,1fr) }
+.settingsCategoryPicker { display:none }
+.settingsContent { container-type:inline-size }
+.settingsContent h1 { margin:0 0 16px }
+.settingsContent .settingsGroup { margin-block:0 24px }
+.settingsContent .settingsGroup h2 { margin:0 0 8px }
+.settingsContent .settingsRow { gap:8px;overflow-wrap:anywhere }
+.settingsContent .settingsRow > :is(.numberStepper,.settingsSwitch,.liquidTintPicker,input[type=file]) {
+  flex-shrink:0;margin-inline-start:auto;max-width:100%;
+}
+.settingsContent .roundnessRow {
+  display:grid;grid-template-columns:minmax(0,1fr) minmax(56px, 27%) auto;
+  grid-template-areas:"name slider value";gap:8px;padding:8px 12px;
+}
+.settingsContent .roundnessRow > .settingsRow { display:contents }
+.settingsContent .roundnessRow > .settingsRow > span { grid-area:name;font-size:14px;line-height:20px;overflow-wrap:anywhere }
+.settingsContent .roundnessRow > input[type=range] { grid-area:slider;min-width:0 }
+.settingsContent .roundnessRow > .settingsRow > .numberStepper { grid-area:value;justify-self:end }
+.settingsContent :is(.settingsAdvanced,.settingsGroup) + .settingsAdvanced { margin-block-start:0 }
+@container (max-width:340px) {
+  .settingsContent .roundnessRow { grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"name name" "slider value" }
+}
+@media(max-width:520px) {
+  .settingsLayout { grid-template-columns:minmax(0,1fr) }
+  .settingsLayout > .settingsNav { display:none }
+  .settingsCategoryPicker { display:flex;align-items:center;gap:8px;font-size:14px;flex-wrap:wrap }
+  .settingsCategoryPicker select { flex:1;min-width:0;min-height:32px;color:#f3f4f6;background:#171d23;border:1px solid #ffffff35;border-radius:8px;padding:4px 8px }
+  .settingsCategoryPicker option,.settingsCategoryPicker optgroup { background:#171d23;color:#f3f4f6 }
+}
+
+/* Settings: keep the reading surface independent of the island material. */
+.settingsWindow .settingsLayout {
+  color-scheme:dark;background:#15181d;color:#f3f4f6;
+}
+.settingsWindow .settingsNav { gap:16px;padding-inline:4px }
+.settingsWindow .settingsNavGroup + .settingsNavGroup { margin-top:0 }
+.settingsWindow .settingsNavGroup > span { font-size:11px;line-height:16px;color:#a8afba }
+.settingsWindow .settingsNav button { height:32px;font-size:13px }
+.settingsWindow .settingsNav button[aria-pressed=true] { background:#292f38;color:#f3f4f6;border-color:transparent }
+.settingsWindow .settingsContent { padding-block-start:3px }
+.settingsPageHeader { margin-bottom:24px }
+.settingsWindow .settingsPageHeader h1 { margin:0;font-size:22px;font-weight:600;line-height:28px }
+.settingsPageHeader p,.settingsRowCopy small,.settingsExportFeedback {
+  color:#bec4ce;font-size:12px;line-height:18px;overflow-wrap:anywhere;
+}
+.settingsPageHeader p { margin:4px 0 0 }
+.settingsWindow .settingsContent .settingsGroup { margin-block-end:20px }
+.settingsWindow .settingsGroup h2 { font-size:15px;font-weight:600;line-height:22px;margin:0 0 8px }
+.settingsWindow .settingsCard { background:#1d2229;border-color:#ffffff13 }
+.settingsWindow .settingsRow { font-size:14px;line-height:20px }
+.settingsRowCopy { display:grid;gap:3px;min-width:0 }
+.settingsWindow input[type=date] {
+  color-scheme:dark;box-sizing:border-box;height:32px;min-width:0;max-width:100%;
+  background:#272e37;color:#f3f4f6;border:1px solid #ffffff24;border-radius:7px;padding:4px 8px;font:inherit;font-size:13px;
+}
+.settingsWindow .taskExportActions { justify-content:flex-end }
+.settingsWindow .taskExportActions button { min-height:32px;white-space:normal }
+.settingsWindow .taskExportActions .taskExportPrimary:not(:disabled) { background:#305365;color:#f3f9ff }
+.settingsWindow .taskExportActions .taskExportPrimary:hover:not(:disabled) { background:#3a6277 }
+.settingsExportFeedback { margin:0;padding-bottom:8px }
+
+.settingsWindow .pluginToolbar {display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px}
+.settingsWindow .pluginToolbar h2 {margin:0}
+.pluginImport {position:relative;overflow:hidden;border-radius:8px;padding:7px 10px;background:#2b3541;color:#f3f4f6;font-size:13px}
+.pluginImport input {position:absolute;inset:0;width:100%;opacity:0;cursor:pointer}
+.pluginImport:focus-within {outline:2px solid #8dddff;outline-offset:2px}
+.pluginCards {display:grid;grid-template-columns:minmax(0,1fr);gap:12px}
+@container (min-width:360px) {.pluginCards {grid-template-columns:repeat(2,minmax(0,1fr))}}
+@container (min-width:540px) {.pluginCards {grid-template-columns:repeat(3,minmax(0,1fr))}}
+.settingsWindow .pluginTile {display:flex;flex-direction:column;min-width:0;padding:12px;gap:10px;overflow-wrap:anywhere}
+.pluginCardHeading {display:grid;grid-template-columns:40px minmax(0,1fr);gap:10px;align-items:center}
+.pluginCardHeading h3 {margin:0;font-size:14px;font-weight:600;line-height:20px}
+.pluginCardHeading small,.pluginTile > p,.pluginTile summary {font-size:12px;line-height:18px;color:#bec4ce}
+.pluginCardIcon {width:40px;height:40px;border-radius:10px;background:#303743;display:grid;place-items:center;color:#f1a19a}
+.pluginCardIcon :is(img,svg) {width:28px;height:28px;object-fit:contain}
+.pluginTile > p {margin:0;flex:1;white-space:pre-line}
+.pluginActions {display:flex;flex-wrap:wrap;align-items:center;gap:6px}
+.pluginActions button {min-height:30px}
+.pluginTile summary {cursor:pointer}
+.pluginTile form label {min-width:0}
+.pluginTile input[type=number] {width:60px}
+
+.capsuleBar .open .capsuleIdle {display:flex;align-items:center;justify-content:center;font-variant-numeric:tabular-nums;filter:none}
+
+.capsuleBar .open .capsuleIdle small {display:flex;align-items:center;gap:4px;color:inherit;font:inherit}
+.capsuleBar .open > span {filter:blur(calc(var(--capsule-blur,0px) + var(--todo-wheel-blur,0px)));opacity:var(--todo-wheel-opacity,1)}
+
+.capsuleBar:has(.capsuleIdle[data-kind="todo"]) {padding-inline:14px}
+.capsuleBar .open .capsuleIdle[data-kind="todo"] {justify-content:flex-start}
+
+.musicPlayer .playerTrack .playerArtist { color:var(--type-secondary,#bec4ce);font-size:12px;font-weight:400;line-height:18px }
+
+/* Add and edit use the same readable controls over glass. */
+.todoWorkspace :is(.todoAddForm,.todoEditor) > input,
+.todoWorkspace :is(.todoAddControls,.todoEditor .secondaryControls) input[type=date] {
+  color-scheme:dark;
+  box-sizing:border-box;
+  min-width:0;
+  max-width:100%;
+  background:rgb(15 20 26 / 78%);
+  color:#f3f4f6;
+  border:1px solid #ffffff35;
+  border-radius:9px;
+  padding:4px 8px;
+}
+.todoWorkspace .todoEditor {background:transparent;padding:0}
+.todoWorkspace .todoEditor .secondaryControls {justify-content:space-between}
+.todoWorkspace .todoEditor .secondaryControls input[type=date] {
+  width:146px;
+  font-size:13px;
+  font-variant-numeric:tabular-nums;
+}
+.todoWorkspace .todoEditor .secondaryActions {flex-wrap:nowrap}
+
+/* Shared island fields, transient surfaces and disclosure controls. */
+.islandPicker {display:inline-flex;flex-direction:column;min-width:0;max-width:100%;vertical-align:middle}
+.settingsRow > .islandPicker {margin-inline-start:auto}
+.settingsCategoryPicker > .islandPicker {flex:1}
+:is(.islandPicker,.settingsContent .islandPicker) .islandPickerTrigger {
+  box-sizing:border-box;display:flex;align-items:center;justify-content:space-between;gap:8px;
+  min-width:0;min-height:32px;padding:4px 8px;border:1px solid #ffffff35;border-radius:9px;
+  color:#f3f4f6;background:rgb(15 20 26 / 78%);font-size:13px;font-weight:500;line-height:18px;text-align:left;
+}
+.islandPickerTrigger > span:first-child {overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+:is(.todoAddControls,.todoEditor .secondaryControls) > .islandPicker,
+.todoAddControls .todoTools > .islandPicker {width:146px}
+:is(.islandPopup,.todoActionMenu) {
+  border:1px solid #ffffff35;border-radius:9px;background:#1d2229;color:#f3f4f6;padding:5px;
+}
+.islandPopup {position:fixed;inset:auto;margin:0;box-sizing:border-box;width:max-content;min-width:128px;max-width:min(280px,90vw);overflow:auto;overscroll-behavior:contain}
+.islandPopupInline {position:static;min-width:0;width:min(230px,100%);max-height:none;margin-top:4px}
+.islandPicker:has(.islandPopupInline) {width:min(240px,100%);flex-basis:100%}
+:is(.islandPopup [role=option],.todoActionMenu button) {
+  box-sizing:border-box;display:block;width:100%;min-height:30px;text-align:left;white-space:normal;
+  overflow-wrap:anywhere;padding:5px 8px;border-radius:6px;background:transparent;color:inherit;font-size:13px;
+}
+:is(.islandPopup [role=option],.todoActionMenu button):hover:not(:disabled) {background:#ffffff16}
+:is(.islandPopup [aria-selected=true]) {background:#29454e;color:#defaff}
+.islandPopup button:disabled {opacity:.48}
+.islandOptionGroup {display:block;padding:6px 8px 2px;color:#bec4ce}
+.islandCalendar {width:min(224px,100%);box-sizing:border-box;padding:3px;font-size:12px}
+.islandCalendarHeader {display:flex;align-items:center;justify-content:space-between;gap:4px;margin-bottom:4px}
+.islandCalendarHeader button {width:30px;height:30px;padding:0}
+.islandCalendar .todoCalendar {grid-template-columns:repeat(7,minmax(0,1fr));gap:2px}
+.islandCalendar .todoCalendar button {position:relative;min-width:0;padding:0;height:28px;border-radius:6px;font-size:12px}
+.islandCalendar .todoCalendar button[aria-current=date] {box-shadow:inset 0 0 0 1px #9be6f2}
+.islandCalendar .todoCalendar button[aria-pressed=true] {background:#8adced;color:#11242b}
+.islandCalendar .todoCalendar button:disabled {opacity:.4}
+.islandConfirm {border-top:1px solid #ffffff25;padding-top:8px;font-size:12px}
+.islandConfirm p {margin:0 0 8px}
+.settingsContent button.islandDanger:not(:disabled) {color:#ffd9de;background:#522c35}
+.settingsContent details > summary {display:flex;align-items:center;gap:6px;min-height:28px;list-style:none;cursor:pointer}
+.settingsContent details > summary::-webkit-details-marker {display:none}
+.settingsContent details > summary::before {content:"›";color:#bec4ce}
+.settingsContent details[open] > summary::before {transform:rotate(90deg)}
+.liquidTintPicker::-webkit-color-swatch {border:0;border-radius:5px}
+.liquidTintPicker::-webkit-color-swatch-wrapper {padding:2px}
+.liquidTintPicker {border-radius:9px}
+:is(.batchForm textarea,.todoBatchRows input:not([type=checkbox]),.focusPresets input,.clipRename input) {
+  box-sizing:border-box;background:rgb(15 20 26 / 78%);color:#f3f4f6;border:1px solid #ffffff35;border-radius:9px;padding:6px 8px;font-size:13px;
+}
+
+.clipRename button:last-child {margin-inline-start:auto}
+
+.islandCalendar .todoCalendar button small {position:absolute;inset:auto 0 0;line-height:6px}
+:is(.todoEditor,.batchForm) .secondaryControls > label {min-width:0;max-width:100%}
+
+/* Small motion marks the interaction without moving the surrounding layout. */
+.todoTabs .todoTabStrip {position:relative;isolation:isolate}
+.todoTabStrip::before {content:"";position:absolute;inset:0 auto 0 0;width:var(--tab-width,0px);transform:translateX(var(--tab-x,0px));border-radius:9px;background:#ffffff20;pointer-events:none;z-index:-1}
+.todoTabs .todoTabStrip button[aria-pressed=true] {background:transparent}
+.todoListRow input::before {content:""}
+.todoListRow input:checked::before {content:""}
+.todoListRow input::after {content:"✓";grid-area:1/1;line-height:1;font-size:12px;opacity:0}
+.todoListRow input::before {grid-area:1/1}
+.todoListRow input:checked::after {opacity:1}
+@media (prefers-reduced-motion:no-preference) {
+  .todoTabStrip::before {transition:transform 160ms ease-out,width 160ms ease-out}
+  .todoListRow input::after {transition:opacity 120ms ease-out}
+  .todoWorkspace .todoListRow .taskTitle {transition:color 120ms ease-out}
+}
+
+@keyframes islandControlIn {
+  from {opacity:0;transform:translateY(-4px)}
+  to {opacity:1;transform:translateY(0)}
+}
+@media (prefers-reduced-motion:no-preference) {
+  .islandMotionIn,.pluginDetails[open] > .pluginDetailsBody {animation:islandControlIn 140ms ease-out}
+  .settingsContent .pluginDetails > summary::before {transition:transform 140ms ease-out}
+}
+
+.messagePlugin {flex:1;min-height:0;display:flex;flex-direction:column;gap:6px;overflow:hidden}
+.messagePlugin .toolbar {justify-content:flex-start;gap:6px;flex:none}
+.messagePlugin button[aria-pressed=true] {background:#ffffff20}
+.messagePluginList {min-height:0;overflow:auto;font-size:12px}
+.messagePluginList article {display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 8px;padding:7px 0;border-top:1px solid #ffffff25;overflow-wrap:anywhere}
+.messagePluginList p {margin:0 0 4px;grid-column:1/-1;line-height:18px;overflow-wrap:anywhere}
+.messagePluginList time,.messagePluginList small {color:var(--type-secondary,#bec4ce)}
+
+.capsuleBar:has(.capsuleMessage) {padding-inline:14px}
+.capsuleBar .open .capsuleMessage {display:flex;align-items:center;justify-content:space-between;gap:12px;white-space:nowrap}
+.capsuleMessage b {display:flex;align-items:center;gap:5px;font-weight:600}
+.capsuleMessage svg {flex:none;color:#9cdbff}
+.capsuleMessage[data-source="wechat"] svg {color:#77e6a5}
+.capsuleBar .open .capsuleMessage small {flex:none;color:#bec4ce;font-size:12px;font-weight:400}
+.capsuleBar .open .capsuleMessage[data-source="wechat"] small {flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.messagePlugin .messageClear {margin-inline-start:auto}
+
+.messageEntryHeading {display:flex;align-items:baseline;gap:5px;min-width:0}
+.messageEntryHeading strong {color:#f3f4f6;font-size:14px;font-weight:600;line-height:20px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.messageEntryHeading small,.messagePluginList time {white-space:nowrap;font-variant-numeric:tabular-nums}
+.messagePluginList time {align-self:center}
+.messagePluginList .messageEntryPreview {min-width:0;margin:0;color:#bec4ce;font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+.messagePlugin {gap:10px}
+.messagePlugin .toolbar.todoTabs {justify-content:space-between;min-height:28px}
+.messagePlugin .todoTabs .todoTools {gap:4px}
+.messagePlugin .todoTabs button {height:28px;padding-inline:8px;border-radius:9px;background:transparent}
+.messagePlugin .todoTabs button[aria-pressed=true] {background:#ffffff20}
+.messagePlugin .todoTabs button:hover:not(:disabled) {background:#ffffff20}
+.messagePlugin .messageClear:disabled {opacity:.45}
+.messagePluginList {flex:1 1 0;scrollbar-gutter:stable}
+.messagePluginList .messageConnection {color:var(--type-secondary,#bec4ce);font-size:12px;line-height:18px;margin:0 0 8px}
+.messagePluginList article {background:transparent;grid-template-columns:minmax(0,1fr) max-content}
+.messagePluginList article:first-child {border-top:0}
+.messageEntryHeading small {flex:none}
+.messagePluginList time {font-size:12px}
+
+.pluginMessageIcon {display:block;flex:none}
+.islandNav .pluginMessageIcon {color:#a4a6ae}
+.islandNav .categoryRow > button[aria-pressed="true"] > .pluginMessageIcon {color:#8b58bf}
+@media (prefers-reduced-motion:no-preference) {
+  .shell[data-category-wait] .islandNav .categoryRow > button[aria-pressed="true"] > .pluginMessageIcon {color:#a4a6ae}
+}
+
+.mailSettings,.mailAccountForm{display:grid;gap:10px}
+.mailSettings>button{justify-self:start}
+.mailAccount,.mailAccountForm label{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+.mailAccountForm input{min-width:0;width:min(100%,190px)}
+.mailAccountForm .toolActions button[aria-pressed="true"]{background:#24404a;color:#e9faff}
+.mailEntryAccount{grid-column:1/-1;display:flex;align-items:center;justify-content:space-between;gap:8px;color:var(--type-secondary)}
+.mailEntryAccount small{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mailEntryAccount button{flex:none}
+
+.navigationSettings {list-style:none;margin:0;padding:0}
+.settingsContent .navigationSetting {position:relative;display:flex;justify-content:space-between;gap:8px}
+.navigationSettingLabel,.navigationSettingActions {display:flex;align-items:center;gap:8px;min-width:0}
+.navigationSettingLabel>span:last-child {overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.navigationSettingLabel :is(svg,img) {width:16px;height:16px;flex:none}
+.navigationGrip {color:var(--type-secondary);cursor:grab;padding:4px;user-select:none}
+.navigationGrip:active {cursor:grabbing}
+.navigationSettingActions {flex:none}
+.navigationSettingActions button {min-width:26px}
+.navigationSetting[data-insert]::after {content:"";position:absolute;inset-inline:0;height:2px;background:#83def6;pointer-events:none;z-index:1}
+.navigationSetting[data-insert="before"]::after {top:0}
+.navigationSetting[data-insert="after"]::after {bottom:0}
+
+
+
+.shelfToolbar > button{flex:none}
+
+.phonePairing{display:flex;align-items:center;justify-content:center;gap:12px}
+.phonePairing svg{width:132px;height:132px;margin:8px 0;flex:none}
+
+.phoneTransferPage {overflow:hidden}
+.phoneTransferActions {flex:none;min-height:28px}
+.phoneTransferContent {min-height:0;overflow:auto;scrollbar-gutter:stable;font-size:12px}
+.phoneTransferContent p {margin:3px 0 8px}
+.phoneTransferContent progress {width:100%}
+.phoneTransferContent fieldset {border:0;margin:0;padding:0;min-width:0}
+.phoneTransferContent fieldset label {display:flex;gap:8px;align-items:center;min-height:28px}
+.phoneTransferContent fieldset span {overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.compactPanel .phoneTransferPage {gap:3px}
+.compactPanel .phonePairing svg {width:112px;height:112px}
+
+.pluginTransferIcon {display:block;flex:none}
+.islandNav .categoryRow > button[aria-pressed="true"] > .pluginTransferIcon {color:#16636b}
+.shell[data-category-wait] .islandNav .categoryRow > button[aria-pressed="true"] > .pluginTransferIcon {color:inherit}
+.phoneTransferActions {flex-wrap:wrap;justify-content:flex-end;gap:6px}
+.phoneTransferActions > strong {margin-inline-end:auto;font-size:15px}
+.phoneTransferContent {flex:1 1 0}
+.phoneFileSources {justify-content:flex-start;flex-wrap:wrap;margin-block:8px}
+.phoneSelected {list-style:none;padding:0;margin:8px 0}
+.phoneSelected li {display:grid;grid-template-columns:minmax(0,1fr) max-content auto;align-items:center;gap:8px;min-height:30px;border-top:1px solid #ffffff24}
+.phoneSelected strong,.phoneTransferMeter strong {overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.phoneSelected small {font-size:12px;font-variant-numeric:tabular-nums}
+.phoneTransferMeter {display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 8px;font-variant-numeric:tabular-nums}
+.phoneTransferMeter strong,.phoneTransferMeter progress {grid-column:1/-1}
+.pluginTile .pluginHealth {flex:0;margin:0;font-size:12px;line-height:18px;color:#d5dce5}.pluginHealth p{margin:0 0 4px}.pluginHealth button{margin-top:4px}
+.settingsWindow .settingsLayout {grid-template-columns:136px minmax(0,1fr);grid-template-rows:auto minmax(0,1fr);column-gap:16px}
+.settingsWindow .settingsPane {min-width:0;min-height:0;display:flex;flex-direction:column}
+.settingsWindow .settingsPageHeader {display:flex;align-items:flex-start;justify-content:space-between;gap:12px;flex:none;margin:0 8px 16px 0}
+.settingsWindow .settingsPageHeader h1 {margin:0;font-size:22px;font-weight:600;line-height:28px}
+.settingsWindow .settingsPageHeader button {flex:none;min-height:32px;padding:0 12px}
+.settingsWindow .settingsPane > .settingsContent {flex:1;padding:2px 8px 12px 0;scroll-padding:8px}
+.settingsContent button.navigationGrip {padding:0;width:30px;height:30px;background:transparent;cursor:grab}
+.settingsSortAnnouncement {position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+@media (width < 560px) {
+  .settingsWindow .settingsLayout {grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto minmax(0,1fr);gap:10px}
+  .settingsWindow .settingsNav {display:none}
+  .settingsWindow .settingsCategoryPicker {display:flex;align-items:center;gap:8px;font-size:13px}
+}
+.settingsWindow .settingsLayout {border-radius:20px;padding:16px;clip-path:none}
+.settingsWindow .settingsPageHeader button {border-radius:8px;background:#2a333d;color:#e7f5fb}
+.settingsWindow .settingsPageHeader button:hover {background:#364451}
+.settingsWindow .settingsPageHeader button[aria-pressed=true] {background:#305365}
+.settingsPreviewActions {display:flex;align-items:center;justify-content:flex-end;flex-wrap:wrap;gap:6px;max-width:55%}
+.settingsPreviewActions > span,.navigationFeedback,.navigationSetting small {font-size:12px;color:#bec4ce}
+
+/* The settings window has its own palette, independent of the island. */
+.settingsWindow {
+  --settings-surface:#ffffff;--settings-sidebar:#f4f4f4;--settings-card:#fff;
+  --settings-control:#f2f2f2;--settings-hover:#e9e9e9;--settings-selected:#e5e5e5;
+  --settings-border:#dedede;--settings-accent:#181818;--settings-error:#202020;
+  --type-primary:#181818;--type-muted:#555555;--type-secondary:#555555;
+  --settings-scheme:light;--settings-thumb:#858585;
+}
+.settingsWindow[data-settings-theme="dark"] {
+  --settings-surface:#111111;--settings-sidebar:#191919;--settings-card:#1b1b1b;
+  --settings-control:#272727;--settings-hover:#343434;--settings-selected:#383838;
+  --settings-border:#414141;--settings-accent:#f4f4f4;--settings-error:#ededed;
+  --type-primary:#f4f4f4;--type-muted:#bdbdbd;--type-secondary:#bdbdbd;
+  --settings-scheme:dark;--settings-thumb:#737373;
+}
+@media (prefers-color-scheme:dark) {
+  .settingsWindow[data-settings-theme="system"] {
+    --settings-surface:#111111;--settings-sidebar:#191919;--settings-card:#1b1b1b;
+    --settings-control:#272727;--settings-hover:#343434;--settings-selected:#383838;
+    --settings-border:#414141;--settings-accent:#f4f4f4;--settings-error:#ededed;
+    --type-primary:#f4f4f4;--type-muted:#bdbdbd;--type-secondary:#bdbdbd;
+    --settings-scheme:dark;--settings-thumb:#737373;
+  }
+}
+.settingsWindow .settingsLayout {
+  grid-template-columns:149px minmax(0,1fr);gap:0;padding:0;
+  background:var(--settings-surface);color:var(--type-primary);color-scheme:var(--settings-scheme);
+  accent-color:var(--settings-accent);overflow:hidden;
+}
+.settingsWindow .settingsTitlebar {
+  grid-column:1/-1;padding:8px 14px;background:var(--settings-card);border-bottom:1px solid var(--settings-border);
+}
+.settingsBrand {display:inline-flex;gap:8px;align-items:center;font-weight:600}
+.settingsBrand img {width:21px;height:21px;object-fit:contain}
+.settingsWindow .settingsNav {padding:12px 9px;gap:14px;background:var(--settings-sidebar);border-inline-end:1px solid var(--settings-border)}
+.settingsWindow .settingsNavGroup:last-child {margin-block-start:auto}
+.settingsWindow .settingsNavGroup > span {color:var(--type-muted);padding-inline:8px}
+.settingsWindow .settingsNav button {display:flex;align-items:center;gap:8px;min-height:34px;padding-inline:8px;color:var(--type-primary)}
+.settingsNavIcon {display:grid;place-items:center;color:inherit;width:22px;height:22px;flex:none}
+.settingsWindow .settingsNav button:hover {background:var(--settings-hover)}
+.settingsWindow .settingsNav button[aria-pressed=true] {background:var(--settings-selected);color:var(--type-primary)}
+.settingsWindow .settingsPane {padding:20px 16px 0 26px}
+.settingsWindow .settingsPageHeader {margin:0 0 26px}
+.settingsWindow .settingsPageHeader h1 {font-size:23px;font-weight:600}
+.settingsWindow .settingsPageHeader > :first-child {min-width:0}
+.settingsWindow .settingsPageHeader p {font-size:12px;line-height:18px;margin:4px 0 0}
+.settingsWindow .settingsHeaderActions {flex:none;display:flex;align-items:center}
+.settingsWindow .settingsHeaderActions .pluginImport {min-height:32px;background:var(--settings-hover);color:var(--type-primary);white-space:nowrap}
+.settingsWindow .settingsPane > .settingsContent {padding:0 0 16px;scrollbar-gutter:stable}
+.settingsWindow .settingsPageHeader {padding-inline-end:9px}
+.settingsWindow .settingsContent .settingsGroup {margin-block-end:16px}
+.settingsWindow .settingsGroup h2 {font-size:13px;color:var(--type-muted);margin-block-end:10px}
+.settingsWindow .settingsContent .settingsRow {font-size:14px}
+.settingsWindow .settingsContent :is(.settingsHint,.settingsRowHelp,.settingsRow small) {font-size:12px;line-height:18px}
+.settingsWindow .settingsContent .settingsAdvanced {margin-block-end:16px}
+.settingsWindow .settingsAdvanced > .settingsGroup {margin:8px 0 0}
+.settingsWindow .settingsAdvanced > .settingsGroup:last-child {margin-block-end:0}
+.settingsWindow .navigationSetting {min-height:42px}
+.settingsWindow .taskExportActions {justify-content:flex-end}
+.settingsWindow .taskExportResult {gap:8px;align-items:center}
+.settingsWindow .settingsContent[data-settings-page="about"] .aboutLogActions,
+.settingsWindow .settingsContent[data-settings-page="agent"] .connectionSummary {align-items:center}
+.settingsWindow :is(.settingsCard,.pluginTile,.islandPopup,.settingsAdvanced,.aboutVersionCard) {
+  background:var(--settings-card);border-color:var(--settings-border);color:var(--type-primary);
+}
+.settingsWindow :is(.settingsRow,.roundnessRow,.releaseEntry,.navigationSetting) {border-color:var(--settings-border)}
+.settingsWindow :is(.settingsCard,.pluginTile) {border-color:transparent}
+.settingsWindow :is(.settingsPageHeader p,.settingsContent small,.settingsRowHelp,.pluginTile>p,.pluginTile summary,.pluginTile .pluginHealth,.islandOptionGroup,.settingsPreviewActions>span) {color:var(--type-muted)}
+.settingsRowHelp {font-size:12px;margin:3px 0 0}
+.settingsWindow .settingsRow {flex-wrap:wrap}
+.settingsWindow .settingsCard > .settingsRow:has(> :is(.settingsSwitch,.numberStepper,.islandPicker,.settingsSegments):last-child) {
+  display:grid;grid-template-columns:minmax(0,61.8fr) minmax(0,38.2fr);align-items:center;
+}
+.settingsWindow .settingsCard > .settingsRow > :is(.settingsSwitch,.numberStepper,.islandPicker,.settingsSegments):last-child {
+  justify-self:end;min-width:0;max-width:100%;
+}
+.settingsWindow .settingsCard > .settingsRow > .settingsSegments {justify-content:flex-end}
+@container (width < 360px) {
+  .settingsWindow .settingsCard > .settingsRow:has(> :is(.islandPicker,.settingsSegments):last-child) {
+    grid-template-columns:minmax(0,1fr);
+  }
+}
+.settingsWindow .settingsRow > .settingsSegments {margin-inline-start:auto}
+.settingsSegments {display:flex;flex-wrap:wrap;gap:2px;padding:3px;border-radius:10px;background:var(--settings-control);max-width:100%}
+.settingsWindow .settingsContent .settingsSegments button[type=button] {
+  min-height:29px;padding:3px 9px;background:transparent;color:var(--type-primary);border:1px solid transparent;border-radius:7px;
+}
+.settingsWindow .settingsContent .settingsSegments button[aria-pressed=true] {
+  background:var(--settings-card);border-color:var(--settings-border);color:var(--settings-accent);font-weight:600;
+}
+.settingsWindow :is(.settingsPageHeader button,.settingsWindowActions button,.islandPicker .islandPickerTrigger,.numberStepper),
+.settingsWindow .settingsContent button:not([aria-label^="减少"]):not([aria-label^="增加"]) {
+  background:var(--settings-control);color:var(--type-primary);border-color:var(--settings-border);
+}
+.settingsWindow :is(.settingsPageHeader button,.settingsWindowActions button,.islandPicker .islandPickerTrigger):hover,
+.settingsWindow .settingsContent button:hover:not(:disabled):not([aria-pressed=true]) {background:var(--settings-hover)}
+.settingsWindow :is(.settingsPageHeader button[aria-pressed=true],.settingsContent button[aria-selected=true],.settingsContent .taskExportPrimary:not(:disabled)) {
+  background:var(--settings-selected);color:var(--settings-accent);
+}
+.settingsWindow :is(.settingsContent,.settingsCategoryPicker) .islandPopup [role=option]:not([aria-selected=true]) {background:transparent}
+.settingsWindow .islandPopup [role=option]:hover:not(:disabled) {background:var(--settings-hover)}
+.settingsWindow :is(input:not([type]),input[type=text],input[type=number],input[type=search],input[type=url],input[type=email],input[type=password],input[type=date],textarea) {
+  background:var(--settings-control);color:var(--type-primary);border-color:var(--settings-border);color-scheme:var(--settings-scheme);
+}
+.settingsWindow .settingsSwitch {background:var(--settings-thumb);border-color:transparent}
+.settingsWindow .settingsSwitch:checked {background:var(--settings-accent)}
+.settingsWindow .settingsSwitch:checked::after {background:var(--settings-card)}
+.settingsWindow .settingsBrand img,.settingsWindow .aboutMark,.settingsWindow .pluginIcon {filter:grayscale(1)}
+.settingsWindow .settingsContent a {color:var(--settings-accent)}
+.settingsWindow .settingsWindowActions button:last-child:hover {background:var(--settings-selected);color:var(--type-primary)}
+.settingsWindow :is(button,input,select,summary):focus-visible {outline:2px solid var(--settings-accent);outline-offset:2px}
+.settingsWindow :is(.settingsError,.settingsContent button.islandDanger:not(:disabled)) {color:var(--settings-error)}
+@media (width < 560px) {
+  .settingsWindow .settingsLayout {grid-template-columns:minmax(0,1fr);gap:0}
+  .settingsWindow .settingsCategoryPicker {padding:9px 14px;background:var(--settings-sidebar)}
+  .settingsWindow .settingsPane {padding:14px 14px 0}
+  .settingsWindow .settingsPageHeader {flex-wrap:wrap;gap:8px;margin-block-end:16px}
+  .settingsWindow .settingsPageHeader :is(.settingsHeaderActions,.settingsPreviewActions) {margin-inline-start:auto}
+}
+.navigationFeedback {display:flex;align-items:center;gap:8px;margin-block:4px 8px}
+.navigationFeedback:empty,.navigationFeedback:has(>span:empty):not(:has(button)) {display:none}
+.navigationSetting[data-dragging=true] {background:#ffffff0d}
+.navigationSettingActions {align-items:center}
+.taskExportFolder > span:nth-child(2),.taskExportResult > span {min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.taskExportFolder > span:nth-child(2) {margin-left:auto;color:#bec4ce}
+.taskExportFolder > button,.taskExportResult > button {flex:none}
+.phoneDirection {display:flex;flex-direction:column;gap:8px;padding-block:8px;border-top:1px solid #ffffff22}
+.phoneDirection > button {align-self:flex-start}
+.phoneDirection > .phoneTransferMeter p {margin:0}
+.phoneDirection fieldset,.phoneQueue {background:#1218208c;border-radius:8px;padding:6px 8px}
+.phoneTransferContent .phoneDirection fieldset {padding:4px 8px}
+.phoneDirection fieldset label > input {flex:none}
+.phoneDirection fieldset label > span {min-width:0;flex:1}
+.phoneQueue li {grid-template-columns:minmax(0,1fr) max-content}
+.phoneQueue li > .phoneTransferMeter,.phoneQueue li > p {grid-column:1/-1;min-width:0}
+.phoneQueue li > small {white-space:nowrap}
+.phoneQueueHeading {font-size:12px}
+.phonePluginFrame {width:100%;height:100%;min-height:0;border:0;background:transparent}
+.phonePluginHost {position:relative;overflow:hidden}
+.phonePluginHost > .phonePluginFrame {flex:1 1 0;height:0;display:block}
+.phonePluginFeedback {position:absolute;inset:0;overflow:auto;font-size:13px}
+.phonePluginFeedback p {margin:0 0 8px}
+.aboutLicenseText {margin:0 0 12px;white-space:pre-wrap;overflow-wrap:anywhere;font:inherit;font-size:12px;line-height:18px}
+.settingsWindow .settingsPageHeader .settingsAboutTap {display:none}
+@media (width < 560px) {
+  .settingsWindow .settingsPageHeader .settingsAboutHeading {display:none}
+  .settingsWindow .settingsPageHeader .settingsAboutTap {
+    display:inline-block;padding:0;min-height:0;background:none;color:inherit;font:inherit;text-align:left;
+  }
+}
+.aboutSupport {border-top:1px solid var(--settings-border, currentColor)}
+.aboutSupport summary svg {vertical-align:middle;margin-inline:0 8px}
+.aboutSupport summary:focus-visible {outline:2px solid currentColor;outline-offset:2px;border-radius:4px}
+.aboutSupport img {display:block;width:180px;max-width:100%;height:auto;margin:8px 0;background:#fff;padding:8px;border-radius:8px;box-sizing:border-box}
+.aboutGroup img {width:300px}
+
+.panelBody[data-text-drop=true] > :not(header,.textDropTargets){display:none}
+.textDropTargets{flex:1 1 0;min-height:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;align-items:stretch;color:#f3f4f6}
+.textDropTargets>div{display:grid;align-content:center;justify-items:center;gap:2px;border:1px dashed #ffffff40;border-radius:10px;font-size:13px}
+.textDropIcon{display:grid;place-items:center;width:24px;height:24px}.textDropIcon :is(svg,img){width:20px;height:20px}.textDropTargets small{font-size:11px;color:#bec4ce;text-align:center}
+.textDropTargets [data-highlight=true]{background:#9de1f520;border-color:#9de1f5}
+.textDropTargets [aria-disabled=true]{opacity:.55}
+
+.settingsWindow .settingsAdvanced > summary {color:var(--type-primary)}
+.settingsWindow .settingsContent details > summary::before,
+.settingsWindow .navigationFeedback,
+.settingsWindow .taskExportFolder > span:nth-child(2) {color:var(--type-muted)}
+.settingsWindow .pluginCardIcon {background:var(--settings-control);color:var(--type-primary)}
+.settingsWindow .settingsContent button.islandDanger:not(:disabled) {background:var(--settings-control);color:var(--settings-error)}
+/* Match the built-in idle glyph color without changing plugin artwork elsewhere. */
+.islandNav .categoryRow > button[data-nav-id]:not([aria-pressed="true"]) > :is(.pluginTransferIcon,.pluginDefaultIcon),
+.shell[data-category-wait] .islandNav .categoryRow > button[data-nav-id] > :is(.pluginTransferIcon,.pluginDefaultIcon) {
+  color:#a4a6ae;
+}
+.islandNav .categoryRow > button[data-nav-id]:not([aria-pressed="true"]) > .pluginIcon,
+.shell[data-category-wait] .islandNav .categoryRow > button[data-nav-id] > .pluginIcon {
+  filter:brightness(0) saturate(100%) invert(68%) sepia(8%) saturate(230%) hue-rotate(190deg) brightness(97%);
+}
+.shell:not([data-category-wait]) .islandNav .categoryRow > button:is([data-nav-id="plugin:island.quick-notes"],[data-nav-id="plugin:afloat-tools.link-collector"])[aria-pressed="true"] > svg {
+  color:#16636b;
+}
+
+
+.islandNav .macNavGlyph{flex:none;color:#a4a6ae;--nav-cutout:#121214}
+.shell:not([data-category-wait]) .islandNav .categoryRow > button[aria-pressed="true"] > .macNavGlyph{color:var(--nav-module-ink);--nav-cutout:#fff}
+.mailReader { overflow:auto;min-height:0;display:grid;align-content:start;gap:8px }
+.mailReader h3 { margin:0;overflow-wrap:anywhere }
+.mailBody { white-space:pre-wrap;overflow-wrap:anywhere;user-select:text }
+.mailAttachment { display:flex;align-items:center;justify-content:space-between;gap:8px }
+.mailAttachment span { overflow-wrap:anywhere }
+.mailSubject { text-align:left;cursor:pointer }
+.shell[data-capturing-glass] :is(.materialShadow,.glassOuter) { visibility:hidden }
+
+.shell.panel[data-hidden-glass~="base"] .stageBase,
+.shell[data-hidden-glass~="gradient"] .glassBody::after,
+.shell[data-hidden-glass~="backdrop"] :is(.backdrop,.liquidSnapshot),
+.shell[data-hidden-glass~="tint"] .liquidTint,
+.shell[data-hidden-glass~="rim"] .rimMain,
+.shell[data-hidden-glass~="rim-bottom"] .rimBottomCenter,
+.shell[data-hidden-glass~="spot"] .glassSpot,
+.shell[data-hidden-glass~="inner"] .glassInner,
+.shell[data-hidden-glass~="outer"] .glassOuter,
+.shell[data-hidden-glass~="shadow"] .shadowPaint,
+.shell[data-hidden-glass~="wave"] .waveInside,
+.shell[data-hidden-glass~="reflection"] .waveOutside { display:none }
+.glassLayerInspector fieldset {border:0;margin:8px 0;padding:0;min-width:0}
+.glassLayerInspector legend {font-weight:600;padding:4px 0}
+.glassLayerInspector label {cursor:pointer}
+.glassLayerInspector label small {display:block;margin-inline-start:20px}
+.glassLayerActions {display:flex;gap:6px;flex-wrap:wrap}
+.shell.capsule .capsuleWave.stopped > i { animation:none }
+.capsuleBar:has(.trafficCapsule) {padding-inline:14px}
+.capsuleBar .open:has(.trafficCapsule) {container-type:inline-size}
+.capsuleBar .open .trafficCapsule {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;text-align:center;white-space:nowrap;filter:none}
+.trafficRate,.trafficRate i {font-style:normal}
+.trafficRate {font-variant-numeric:tabular-nums}
+.trafficReadingCompact {display:none}
+@container (max-width:180px) {
+  .capsuleBar .open .trafficCapsule {gap:4px}
+  .trafficReading {display:none}
+  .trafficReadingCompact {display:inline}
+}
+.capsuleBar:has(.manifestCapsule){padding-inline:14px}
+.capsuleBar .open:has(.manifestCapsule){container-type:inline-size}
+.capsuleBar .open .manifestCapsule{filter:none}
+.manifestCapsuleLayout{display:flex;gap:12px;font-style:normal}
+.manifestCapsuleLayout[data-gap=tight]{gap:4px}
+.manifestCapsuleLayout.compact{display:none}
+.manifestCapsuleGroup{min-width:0;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:center;font-style:normal;font-variant-numeric:tabular-nums}
+.manifestCapsuleGroup[data-align=start]{text-align:left}
+.manifestCapsuleGroup[data-align=end]{text-align:right}
+.manifestCapsuleGroup[data-tone=muted]{color:#bec4ce;font-weight:400}
+.manifestCapsuleGroup img{width:13px;height:13px;vertical-align:-2px;margin-right:4px}
+@container (max-width:180px){
+  .manifestCapsuleLayout.wide[data-compact=true]{display:none}
+  .manifestCapsuleLayout.compact{display:flex}
+}
+.settingsWindow .settingsContent[data-settings-page="plugins"] {overflow:hidden;display:flex}
+.settingsWindow .settingsContent .pluginSettingsLayout {display:flex;flex-direction:column;flex:1;min-width:0;min-height:0;margin:0}
+.pluginInstallFeedback {flex:none;min-width:0;overflow-wrap:anywhere}
+.pluginInstallFeedback:empty {display:none}
+.pluginInstallFeedback .pluginCards {display:block}
+.pluginInstallFeedback .pluginTile {min-height:0}
+.pluginInstallFeedback .pluginTile :is(.pluginInstallDescription,.pluginCardText,.pluginHealth) {max-height:4.5em;overflow:auto}
+.pluginInstalledScroll {flex:1;min-height:0;overflow:auto;scrollbar-gutter:stable}
+
+.dropFailure{position:absolute;left:5%;right:5%;bottom:8%;z-index:20;display:flex;align-items:center;gap:6px;flex-wrap:wrap;background:#20232b;color:white;border-radius:12px;padding:10px;font-size:13px}.dropFailure span{flex:1 0 100%}.dropFailure button{color:#adf1ff;background:#ffffff15;padding:5px 10px;border-radius:8px}
+
+/* First-use authorization stays above the editor and can scroll on unusually short screens. */
+.page.translation:has(.translationConsent){overflow:auto;gap:8px}
+.translationConsent{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;padding:8px 10px;border:1px solid #ffffff30;border-radius:10px;background:#ffffff12;flex:none}
+.translationConsent p{font-size:12px;line-height:18px;margin:0;flex:1 1 160px;color:var(--type-primary,#f3f4f6)}
+.translationConsent button{flex:none;white-space:nowrap;min-height:32px;padding:6px 12px;border-radius:16px;background:#eee;color:#151515;font-size:13px}
+.translationConsent [role=alert]{flex-basis:100%}

@@ -1,0 +1,62 @@
+{
+  "schemaVersion": 1,
+  "id": "afloat-tools.network-traffic",
+  "name": "网络流量",
+  "version": "1.1.1",
+  "page": "external-page",
+  "widthTier": 2,
+  "apiVersion": 1,
+  "kind": "page",
+  "capabilities": [
+    "settings.local"
+  ],
+  "author": "Afloat Island",
+  "description": "查看实时上传、下载速度以及本机最近 30 天的流量总量。",
+  "capsule": {
+    "version": 1,
+    "wide": {
+      "groups": [
+        {
+          "text": null,
+          "unit": null,
+          "binding": "trafficDown",
+          "icon": "down",
+          "align": null,
+          "tone": null
+        },
+        {
+          "text": null,
+          "unit": null,
+          "binding": "trafficUp",
+          "icon": "up",
+          "align": null,
+          "tone": null
+        }
+      ],
+      "gap": null
+    },
+    "compact": {
+      "groups": [
+        {
+          "text": null,
+          "unit": null,
+          "binding": "trafficDown",
+          "icon": "down",
+          "align": null,
+          "tone": null
+        },
+        {
+          "text": null,
+          "unit": null,
+          "binding": "trafficUp",
+          "icon": "up",
+          "align": null,
+          "tone": null
+        }
+      ],
+      "gap": "tight"
+    }
+  },
+  "entryHtml": "<!doctype html>\n<html lang=\"zh-CN\"><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width, initial-scale=1\"><title>网络流量</title>\n<style>\n:root{font:12px/1.4 system-ui,sans-serif;color:#f4f5f7}\n*{box-sizing:border-box}html,body{height:100%;margin:0;background:transparent;color-scheme:only light}\nmain{height:100%;display:flex;flex-direction:column;overflow:auto;padding:2px 4px 2px 2px;text-shadow:0 1px 3px #0009}\nh1,h2,p{margin:0}h1{font-size:15px;font-weight:600}h2{font-size:13px;font-weight:600}\n.heading{display:flex;justify-content:space-between;align-items:center;gap:4px 12px;flex-wrap:wrap}\n.heading label{display:flex;gap:6px;align-items:center;min-height:28px;color:#dee3eb;cursor:pointer}\n.heading input{appearance:none;margin:0;width:28px;height:16px;flex:none;border-radius:10px;background:#606773;border:1px solid #ffffff30;display:grid;align-items:center;padding:1px}\n.heading input::before{content:\"\";width:12px;height:12px;border-radius:50%;background:#fff}\n.heading input:checked{background:#438da0;justify-items:end}.heading input:disabled{opacity:.55}\n:focus-visible{outline:2px solid #9de8f2;outline-offset:2px}\n.metrics{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}\n.metrics{margin-top:10px}.muted,.unit{color:#d3dae4}\n.metrics output{display:block;font-size:clamp(20px,7vw,26px);line-height:1.2;font-weight:600}\n.unit{font-weight:400;font-size:12px;margin-left:4px;white-space:nowrap}\noutput,b{font-variant-numeric:tabular-nums}\n.today{margin-top:4px;color:#d3dae4}.today b{font-size:13px;margin-inline-start:5px}\n#status:not(:empty){color:#ffd5aa;margin-top:4px}\nsection{flex:1 0 74px;min-height:74px;display:flex;flex-direction:column;margin-top:10px}\n.historyHeader,.history li{display:grid;grid-template-columns:minmax(0,1.15fr) repeat(2,minmax(0,1fr));gap:6px;padding:4px 3px;border-bottom:1px solid #ffffff12}\n.historyHeader{color:#d3dae4}.historyHeader span:not(:first-child),.history li b{text-align:right;overflow-wrap:anywhere}\n.historyScroll{flex:1;min-height:28px;overflow:auto;scrollbar-width:thin;scrollbar-gutter:stable}\n.historyScroll[data-more]{mask-image:linear-gradient(#000 calc(100% - 12px),transparent)}\n.history{list-style:none;margin:0;padding:0}.history li time{white-space:nowrap}\n@media(max-width:235px){.metrics{gap:8px}.historyHeader,.history li{gap:3px}}\n</style></head><body><main>\n<div class=\"heading\"><h1>网络流量</h1><label><input id=\"capsule\" type=\"checkbox\" role=\"switch\" disabled>胶囊网速</label></div>\n<div class=\"metrics\">\n<div><span class=\"muted\">↓ 下载</span><output id=\"down\" aria-label=\"实时下载\" aria-live=\"off\">—</output><p class=\"today\">今日 <b id=\"todayDown\">—</b></p></div>\n<div><span class=\"muted\">↑ 上传</span><output id=\"up\" aria-label=\"实时上传\" aria-live=\"off\">—</output><p class=\"today\">今日 <b id=\"todayUp\">—</b></p></div>\n</div>\n<p id=\"status\" role=\"status\"></p>\n<section aria-labelledby=\"historyTitle\"><h2 id=\"historyTitle\">最近 30 天</h2>\n<div class=\"historyHeader\" aria-hidden=\"true\"><span>日期</span><span>下载</span><span>上传</span></div>\n<div class=\"historyScroll\" id=\"historyScroll\" tabindex=\"0\" role=\"region\" aria-label=\"每日流量记录\"><p id=\"empty\" class=\"muted\">正在读取记录…</p><ol id=\"days\" class=\"history\"></ol></div></section>\n</main><script>\n(()=>{\nconst $=id=>document.getElementById(id);\nconst units=['B','KB','MB','GB','TB'];\nconst format=n=>{let i=0;while(n>=1000&&i<units.length-1){n/=1000;i++}return `${i?n.toFixed(n>=100?0:1):n} ${units[i]}`};\nfunction speed(el,n){\n const unit=document.createElement('span');unit.className='unit';\n unit.textContent=n>=1e9?'GB/s':n>=1e6?'MB/s':'KB/s';\n const value=n==null?'—':n===0?'0':(n/(n>=1e9?1e9:n>=1e6?1e6:1e3)).toFixed(1);\n el.replaceChildren(value,...(n==null?[]:[unit]));\n}\nfunction fade(){const el=$('historyScroll');el.toggleAttribute('data-more',el.scrollHeight-el.clientHeight-el.scrollTop>2);}\nconst total=(d,k)=>d?.[k] ?? (['on','off','unknown'].reduce((n,id)=>n+(d?.[id]?.[k]||0),0));\nlet visible=false,running=false,saving=false,timer=0,historyKey='',requestError='',lastPref=null;\nfunction render(s){\n speed($('down'),s.speed?.down);speed($('up'),s.speed?.up);\n $('todayDown').textContent=format(total(s.days?.[s.today],'down'));$('todayUp').textContent=format(total(s.days?.[s.today],'up'));\n $('status').textContent=requestError||s.error||(!s.speed?'等待有效网卡采样…':'');\n const key=JSON.stringify([s.today,s.days]);\n if(key!==historyKey){\n  historyKey=key;const old=[...$('days').children];\n  const rows=Object.entries(s.days||{});if(s.today&&!s.days?.[s.today])rows.push([s.today,null]);rows.reverse();\n  const existing=new Map(old.map(el=>[el.dataset.date,el]));\n  const used=new Set();\n  rows.forEach(([date,d],index)=>{\n   used.add(date);let li=existing.get(date);\n   if(!li){li=document.createElement('li');li.dataset.date=date;const time=document.createElement('time');time.dateTime=date;li.append(time,document.createElement('b'),document.createElement('b'));}\n   li.querySelector('time').textContent=date;\n   for(const [i,direction] of ['down','up'].entries()){const cell=li.children[i+1];cell.textContent=format(total(d,direction));cell.setAttribute('aria-label',(i?'上传 ':'下载 ')+cell.textContent);}\n   if($('days').children[index]!==li)$('days').insertBefore(li,$('days').children[index]||null);\n  });\n  old.filter(el=>!used.has(el.dataset.date)).forEach(el=>el.remove());$('empty').hidden=rows.length>0;fade();\n }\n if(saving)return;\n lastPref=s.preferences;\n $('capsule').checked=!!s.preferences?.capsule;\n $('capsule').disabled=!lastPref;\n}\nasync function refresh(){\n if(running||!visible)return;running=true;\n try{const state=await window.island.trafficSnapshot();if(visible)render(state);}\n catch(e){if(visible)$('status').textContent='无法读取统计。请使用支持网络流量插件的主程序。';}\n finally{running=false;if(visible)timer=setTimeout(refresh,1000);}\n}\nasync function update(){\n if(!lastPref||saving)return;saving=true;requestError='';$('capsule').disabled=true;\n try{await window.island.trafficPreferences({capsule:$('capsule').checked,adapter:null});}\n catch(e){requestError=`保存失败：${e.message}`;}\n finally{saving=false;clearTimeout(timer);void refresh();}\n}\nfunction context(value){visible=!!value?.visible;clearTimeout(timer);if(visible)void refresh();}\n$('capsule').addEventListener('change',update);\n$('historyScroll').addEventListener('scroll',fade,{passive:true});\nnew ResizeObserver(fade).observe($('historyScroll'));\naddEventListener('island-context',e=>context(e.detail));\nif(typeof window.island?.trafficSnapshot==='function')window.island.context().then(context).catch(()=>{});\nelse $('status').textContent='请先覆盖升级主程序，再打开此插件。';\n})();\n</script></body></html>\r\n",
+  "iconPng": "iVBORw0KGgoAAAANSUhEUgAAAEAAAABACAYAAACqaXHeAAAAAXNSR0IArs4c6QAAAARnQU1BAACxjwv8YQUAAAAJcEhZcwAADsMAAA7DAcdvqGQAAAMlSURBVHhe7Zq/b9NAFMc7MjIyMjIhRkakLoyMjB27AbEt2OA/gK0jY8eOXZCys1Rq7pIxYmIqvgtFTKjo6/hS53v+Edt3Ng33kd5iv75379M6sc89OAgEAoFAIBAItOPVRXo/kvo8lvomEup3PEtfc85ek8jVZwxfjGiWPuO8vSWWOrUESP2B83yQyPQwlvpbtob56uv75c09zvEODz+UgET+PIyk+kO9r3BJcq5XePghBMQifRIJ9Yv75r0vBpXAC/AtAJ8v68tOWX1HkcDNfQqIhXqefdOU9OQYTAI39iWgzfCDSuCmPgR0Gf421OLtIn3INZ1hN3QroN/weQi99CbBauZQwESmL3oPb8KXBKuRIwGxSI+4Lg9kHcuvez5W/BnnEqwmDgQ0DY/6CD6OKD6blIZrCVaDngKimXrJ9cpqVwnAOdwSN0mIxfUD7t0Jq3gPAVh42bOFiYlQ70xunQBTq1aC1Kebxn0oKdxZwORy9YhrbUKkR8XcJgGgXoJaFHM7YxfuLgBEUn3nejz8Oq9ZAKiUIPQJ53bCKtxTQPagcyshxWcC54BdBQBIKO5bQIizO0ReQF8BBlwOfKxIGwEGDO3sw8/AC3AloIkuArzACwgCgoAgIAgIAoKAIODuC8BWVCz1FBFJdcznDbyAOgHrOzF9ktc97XNX5lVAvve+VRj30pwHOK9KQL5Rsb1bI/Sy6+ssrwLy35JVvEwC5yBYQOnweWDfr5i7K14FRHL1kQubYAl8HlEUgO2nquGz3I5vkr0KyBZdsxtblMDnsqFyAahTtXmZx3SrcQu8CgB4Lq/bnjIS+DgCi2savu9bG+8CQJOEWOgz6xhirj75HB4MIgA0SigLUZs/7Ts8GEwAaCMhKTlmAltRXb/2mEEFgDYSysLl8GBwASDbtq65tqvC9fBgFAGg6dOdw8fwYDQBYGcJQp/5GB6MKgA0SeA7RteMLgBkEqS+5kUkcnXOua75JwSA+PLH40Tqq80ihPrCOT7Ai1IefhQBBvw1+Lreyyh7ZMclyXl7DT22p12fLO80b+b6KQZ3+l8fgUAgEAgE/iv+ArGutky24eMsAAAAAElFTkSuQmCC"
+}

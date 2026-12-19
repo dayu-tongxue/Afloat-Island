@@ -1,0 +1,48 @@
+[package]
+name = "island-rebuild"
+default-run = "island-rebuild"
+version = "6.1.6"
+edition = "2021"
+license = "GPL-3.0-only"
+[dependencies]
+webview2-com = "0.39.1"
+sha2 = "0.10.9"
+windows-core = '0.61.2'
+arboard = '3.6.1'
+image = { version = '0.25.10', default-features = false, features = ["ico", 'png', 'jpeg'] }
+serde_json = '1'
+base64 = '0.22'
+tauri = { version = "2", features = ["tray-icon"] }
+serde = {version = "1", features = ["derive"] }
+windows = {version = "0.61", features = ["ApplicationModel", "Foundation_Collections", "UI_Notifications_Management", "Foundation", "Media_Control", "Storage_Streams", "Win32_System_Diagnostics_ToolHelp", "Win32_System_Diagnostics_Debug", "Win32_System_Threading", "Win32_System_JobObjects", "Win32_Security", "Win32_System_WinRT", "Win32_System_Registry", "Win32_Foundation", "Win32_UI_Accessibility", "Win32_UI_WindowsAndMessaging", "Win32_UI_Input_KeyboardAndMouse", "Win32_Graphics_Gdi", "Win32_UI_Shell", "Win32_UI_Shell_Common", "Win32_UI_Controls", "Win32_System_Ole", "Win32_System_Com", "Win32_System_DataExchange", "Win32_Storage_FileSystem", "Win32_System_Memory", "Win32_System_Com_StructuredStorage", "Win32_System_SystemServices", "Win32_System_Power", "Win32_NetworkManagement_IpHelper", "Win32_NetworkManagement_Ndis", "Win32_Networking_WinSock"] }
+imap = '3.0.0-alpha.15'
+imap-proto = '0.16.7'
+native-tls = '0.2'
+mailparse = '0.17'
+url = '2'
+keyring-core = '1'
+windows-native-keyring-store = '1.1'
+chrono = { version = "0.4", features = ["serde"] }
+httparse = "1"
+getrandom = "0.4"
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[features]
+phone-worker = []
+
+[[bin]]
+name = "island-phone-transfer"
+path = "src/bin/island-phone-transfer.rs"
+required-features = ["phone-worker"]
+
+[[test]]
+name = "phone_worker"
+path = "tests/phone_worker.rs"
+required-features = ["phone-worker"]
+[[bin]]
+name = "island-translation"
+path = "src/bin/island-translation.rs"
+required-features = ["phone-worker"]
+
+

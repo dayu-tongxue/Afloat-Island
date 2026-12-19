@@ -1,0 +1,42 @@
+[
+  {
+    "name": "cssparser",
+    "version": "0.37.0",
+    "files": 24,
+    "crate_sha256_matches_lock": true,
+    "modified_files": [],
+    "source": "https://crates.io/api/v1/crates/cssparser/0.37.0/download"
+  },
+  {
+    "name": "cssparser-macros",
+    "version": "0.7.1",
+    "files": 6,
+    "crate_sha256_matches_lock": true,
+    "modified_files": [],
+    "source": "https://crates.io/api/v1/crates/cssparser-macros/0.7.1/download"
+  },
+  {
+    "name": "dtoa-short",
+    "version": "0.3.5",
+    "files": 6,
+    "crate_sha256_matches_lock": true,
+    "modified_files": [],
+    "source": "https://crates.io/api/v1/crates/dtoa-short/0.3.5/download"
+  },
+  {
+    "name": "option-ext",
+    "version": "0.2.0",
+    "files": 8,
+    "crate_sha256_matches_lock": true,
+    "modified_files": [],
+    "source": "https://crates.io/api/v1/crates/option-ext/0.2.0/download"
+  },
+  {
+    "name": "selectors",
+    "version": "0.38.0",
+    "files": 22,
+    "crate_sha256_matches_lock": true,
+    "modified_files": [],
+    "source": "https://crates.io/api/v1/crates/selectors/0.38.0/download"
+  }
+]

@@ -1,0 +1,59 @@
+name: Windows checks and release
+on:
+  push:
+    branches: ['**']
+    tags: ['v*']
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - uses: pnpm/action-setup@v4
+        with:
+          version: '11'
+      - run: rustup target add x86_64-pc-windows-msvc
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm check
+      - run: node --test *.test.mjs
+      - name: Native tests
+        shell: pwsh
+        run: |
+          $env:ISLAND_PHONE_TEST_PACKAGE=(Resolve-Path release-resources/*Phone*).Path
+          $env:ISLAND_TRANSLATION_TEST_PACKAGE=(Resolve-Path release-resources/*DeepSeek*).Path
+          cargo test --locked --manifest-path src-tauri/Cargo.toml --features phone-worker
+      - run: pnpm installer
+      - name: Archive install package
+        shell: pwsh
+        run: |
+          $installer=Get-ChildItem src-tauri/target/x86_64-pc-windows-msvc/release/bundle/nsis/Afloat-Island-*-Full-x64-Setup.exe
+          New-Item -ItemType Directory release-output
+          Copy-Item $installer.FullName release-output/
+          $version=(Get-Content package.json -Raw | ConvertFrom-Json).version
+          git archive --format=zip --output="release-output/Afloat-Island-$version-GitHub-Source.zip" HEAD
+          if ($LASTEXITCODE -ne 0) { throw 'Source archive failed' }
+          Get-ChildItem release-output -File | ForEach-Object { (Get-FileHash $_.FullName).Hash + '  ' + $_.Name } | Set-Content release-output/SHA256SUMS.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: windows-release
+          path: release-output/
+  draft:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: check
+    runs-on: windows-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: windows-release
+          path: release-output
+      - shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "${{ github.ref_name }}" --repo "${{ github.repository }}" --draft --generate-notes release-output/*

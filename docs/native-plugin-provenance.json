@@ -1,0 +1,40 @@
+[
+  {
+    "file": "Island-Rebuild-Phone-Transfer-1.0.4.island-plugin",
+    "package_sha256": "d232360b9dafd517fe70695a1499bc970e94948e59e7c61a86e85d564b929e55",
+    "manifest": {
+      "worker_sha256": "241b16648aad679df13f43e2958b02e6283f5eb03d9cfa6e16b3b9a5ca491882",
+      "version": "1.0.4",
+      "arch": "x86_64",
+      "api": 1,
+      "safari_sha256": "441374d1a6a51de87fcaef45ab4f79cec102a20fd08ca6731ca4299b779e4850",
+      "id": "island.phone-transfer",
+      "kind": "native",
+      "desktop_sha256": "2b1757007d023a144168fe1af5ea5eb619eb9ddf6f9fda334ab638f70509acb1",
+      "capabilities": [
+        "phone-transfer.lan"
+      ]
+    },
+    "build": "cargo build --locked --offline --release --target x86_64-pc-windows-msvc --features phone-worker --bin island-phone-transfer --bin island-translation",
+    "source": "6.1.6 source; Cargo.lock; plugins/island.phone-transfer or plugins/island.translation"
+  },
+  {
+    "file": "Island-Rebuild-DeepSeek-Translation-1.0.3.island-plugin",
+    "package_sha256": "6b6a87294a60f777abd587eb99d8f861e516b36649423d56ee0fde2f703245d4",
+    "manifest": {
+      "id": "island.translation",
+      "version": "1.0.3",
+      "worker_sha256": "8863c6dee05c385ca289769c3118285f7a921809218ce6f7dc9d5e0e64ac34ea",
+      "safari_sha256": "efa3d93c1fb1f4426c93db80da095560a29b56cc6c3c02dc45d8d3d1854b49c8",
+      "desktop_sha256": "652a7bc0122fcf858a74f7d5a57275176cc1286426e3cb01dc3307413f7b2583",
+      "capabilities": [
+        "translation.online"
+      ],
+      "api": 1,
+      "arch": "x86_64",
+      "kind": "native"
+    },
+    "build": "cargo build --locked --offline --release --target x86_64-pc-windows-msvc --features phone-worker --bin island-phone-transfer --bin island-translation",
+    "source": "6.1.6 source; Cargo.lock; plugins/island.phone-transfer or plugins/island.translation"
+  }
+]

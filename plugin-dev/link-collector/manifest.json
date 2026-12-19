@@ -1,0 +1,14 @@
+{
+  "schemaVersion": 1,
+  "kind": "page",
+  "capabilities": [
+    "settings.local"
+  ],
+  "page": "external-page",
+  "id": "afloat-tools.link-collector",
+  "name": "链接收集",
+  "description": "收藏拖入的网址，优先使用链接自带的名称。",
+  "version": "1.0.17",
+  "apiVersion": 1,
+  "widthTier": 2
+}

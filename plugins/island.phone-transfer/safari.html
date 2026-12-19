@@ -1,0 +1,98 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'self'; base-uri 'none'"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Island Rebuild 手机互传</title>
+<style>body{font:17px system-ui;margin:2rem auto;padding:0 1.25rem;max-width:34rem;background:#14171d;color:#edf3fa}h1{font-size:24px}a{color:#9ee6ff}li{margin:1rem 0;overflow-wrap:anywhere}button,input{font:inherit}progress{width:100%}</style>
+<h1>手机互传</h1><p id="status" role="status">正在配对…</p><h2>上传给电脑</h2><p id="uploadStatus" role="status"></p><input id="files" type="file" multiple hidden><progress id="progress" hidden></progress><h2>电脑发来的文件</h2><p id="downloadStatus" role="status"></p><ul id="offers"></ul>
+<script>
+const token=location.hash.slice(1), statusLabel=document.querySelector('#status'), files=document.querySelector('#files'), progress=document.querySelector('#progress'), offers=document.querySelector('#offers');
+const uploadStatus=document.querySelector('#uploadStatus'), downloadStatus=document.querySelector('#downloadStatus');
+const rows=new Map();
+let activeUpload=null, closed=false, failures=0, sampleSequence=0, samples=[];
+let key=sessionStorage.getItem('island-transfer:'+token)||'';
+function state(){return fetch('/state',{headers:{'X-Session':key}}).then(r=>{if(!r.ok)throw Error();return r.json()})}
+async function connect(){
+  if(!key){
+    const response=await fetch('/pair',{method:'POST',headers:{'X-Pair':token}});
+    if(!response.ok)throw Error();
+    key=(await response.json()).key;
+    sessionStorage.setItem('island-transfer:'+token,key);
+  }
+  const current=await state();
+  if(!current.approved){statusLabel.textContent='请在 Windows 上确认连接。';setTimeout(()=>connect().catch(expired),1000);return;}
+  statusLabel.textContent='已连接，可同时上传和下载。';
+  files.hidden=false;
+  renderOffers(current);
+  setTimeout(poll,1000);
+}
+function size(bytes){
+  if(bytes>=1048576)return (bytes/1048576).toFixed(1)+' MB';
+  if(bytes>=1024)return (bytes/1024).toFixed(1)+' KB';
+  return Math.round(bytes)+' B';
+}
+function describeDownload(m){
+  if(!m?.sequence)return '';
+  if(m.sequence!==sampleSequence){sampleSequence=m.sequence;samples=[{at:0,bytes:0}];}
+  if(samples.at(-1).at!==m.elapsed_ms)samples.push({at:m.elapsed_ms,bytes:m.sent});
+  while(samples.length>2&&samples[1].at<=m.elapsed_ms-2000)samples.shift();
+  const first=samples[0],speed=Math.max(0,(m.sent-first.bytes)*1000/Math.max(1,m.elapsed_ms-first.at));
+  if(m.finished_ms!==null)return '传输完成 · '+(m.finished_ms/1000).toFixed(1)+' 秒 · 平均 '+size(m.sent*1000/m.finished_ms)+'/s。请在 Safari 下载列表查看。';
+  if(m.busy)return size(m.sent)+' / '+size(m.total)+' · '+size(speed)+'/s';
+  return '';
+}
+let downloading=false;
+function renderOffers(current){
+  downloading=current.downloadBusy;
+  const detail=describeDownload(current.download);
+  downloadStatus.textContent=downloading?'正在传输，同一时间只能下载一个文件。':current.files.length?'点击下载保存文件。':'等待电脑添加文件。';
+  files.disabled=!!activeUpload || !!current.uploadBusy || uploading;
+  for(const file of current.files){
+    if(!rows.has(file.id)){
+      const li=document.createElement('li'), name=document.createElement('span'), link=document.createElement('a'), note=document.createElement('div'), meter=document.createElement('progress');
+      name.textContent=file.name+' · '+size(file.size)+' ';
+      link.href='/file/'+file.id+'?key='+encodeURIComponent(key);
+      link.addEventListener('click',e=>{if(downloading){e.preventDefault();downloadStatus.textContent='请等当前文件传完再下载。';}});
+      li.append(name,link,note,meter);offers.append(li);rows.set(file.id,{link,note,meter});
+    }
+    const {link,note,meter}=rows.get(file.id), live=current.download?.offer_id===file.id;
+    link.textContent=file.state==='failed'?'重试':'下载';
+    link.setAttribute('aria-disabled',String(downloading));
+    note.textContent=file.state==='failed'?'传输中断，可以重试。':live&&detail?detail:file.state==='sent'?'传输完成 · '+(file.duration_ms/1000).toFixed(1)+' 秒 · 平均 '+size(file.size*1000/Math.max(1,file.duration_ms))+'/s。请在 Safari 下载列表查看。':file.state==='downloading'?'正在传输…':'';
+    meter.hidden=!(file.state==='downloading'&&live);
+    if(!meter.hidden){meter.max=current.download.total||1;meter.value=current.download.sent;}
+  }
+}
+async function poll(){
+  try{
+    const current=await state();if(!current.approved){expired();return;}
+    failures=0;statusLabel.textContent='已连接，可同时上传和下载。';renderOffers(current);
+  }catch{if(++failures>=4){expired();return;}statusLabel.textContent='连接暂时中断，正在重试…';}
+  setTimeout(poll,1000);
+}
+function expired(){closed=true;activeUpload?.abort();files.hidden=true;offers.replaceChildren();statusLabel.textContent='无法连接或会话已结束，请在电脑上重新开启会话。';}
+let uploading=false;
+files.onchange=async()=>{
+  const pending=Array.from(files.files);uploading=true;files.disabled=true;progress.hidden=false;
+  let sent=0;
+  const errors=[];
+  for(const file of pending){
+    if(closed)break;
+    uploadStatus.textContent='正在发送 '+file.name;
+    try{
+      await new Promise((resolve,reject)=>{
+        const xhr=new XMLHttpRequest();activeUpload=xhr;xhr.open('POST','/upload');
+        xhr.setRequestHeader('X-Session',key);
+        const bytes=new TextEncoder().encode(file.name);
+        xhr.setRequestHeader('X-Filename',btoa(Array.from(bytes,x=>String.fromCharCode(x)).join('')));
+        xhr.upload.onprogress=e=>{progress.value=e.loaded;progress.max=e.total||1};
+        xhr.onload=()=>xhr.status===200?resolve():reject(xhr.responseText || "上传失败（"+xhr.status+"）");
+        xhr.onerror=()=>reject("上传连接中断。");
+        xhr.onabort=()=>reject("上传已取消。");
+        xhr.send(file);
+      });
+      sent++;
+    }catch(error){errors.push(file.name+"："+String(error));}
+    finally{activeUpload=null;}
+  }
+  files.value='';uploading=false;files.disabled=closed;progress.hidden=true;
+  uploadStatus.textContent='已发送 '+sent+' / '+pending.length+' 个文件。'+(errors.length?' '+errors.join('；')+' 请重新选择失败的文件。':'');
+};
+connect().catch(expired);
+</script></html>

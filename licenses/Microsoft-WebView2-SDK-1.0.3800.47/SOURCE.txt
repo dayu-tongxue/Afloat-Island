@@ -1,0 +1,1 @@
+https://www.nuget.org/packages/Microsoft.Web.WebView2/1.0.3800.47 ; official SDK nupkg, x64 loader files hash-match webview2-com-sys 0.39.1

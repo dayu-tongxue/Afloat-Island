@@ -1,0 +1,2 @@
+https://raw.githubusercontent.com/djc/tokio-imap/6593414bd66f93b3caa5b5f7f24241e53c3d7da4/LICENSE-MIT
+https://raw.githubusercontent.com/djc/tokio-imap/6593414bd66f93b3caa5b5f7f24241e53c3d7da4/LICENSE-APACHE

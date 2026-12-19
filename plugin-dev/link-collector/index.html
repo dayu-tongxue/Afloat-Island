@@ -1,0 +1,535 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8">
+<title>链接收集</title><style>
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html,body{background:transparent}
+body{height:100dvh;display:flex;flex-direction:column;overflow:hidden;margin:0;padding:0 2px;color:#f3f4f6;font:14px/20px system-ui,sans-serif;--muted:#bec4ce;--accent:#9de1f5}
+button,input{font:500 13px/18px system-ui,sans-serif;color:inherit}
+button{cursor:pointer}
+button:disabled{cursor:default;opacity:.5}
+button:focus-visible,input:focus-visible,a:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+header{display:flex;align-items:center;flex:none;gap:8px;margin-bottom:10px}
+h1{flex:none;margin:0;font-size:15px;font-weight:600;line-height:22px}
+output,.page-state,label{font-size:12px;line-height:18px;color:var(--muted)}
+#status{flex:1;min-width:0;text-align:right;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;transition:opacity 160ms ease-out}
+#status.fading{opacity:0}
+@media(prefers-reduced-motion:reduce){#status{transition:none}}
+.link-content{position:relative;flex:1;min-height:0;overflow:auto;scrollbar-color:#ffffff4d transparent;scrollbar-gutter:stable;border-radius:8px;padding-bottom:3px}
+ul{list-style:none;margin:0;padding:0}
+ul[data-fade]:not(:focus-within){mask-image:linear-gradient(to bottom,#000 var(--fade-start),transparent var(--fade-end))}
+li{display:flex;align-items:center;gap:2px;min-height:48px;padding:0 4px;border-bottom:1px solid #ffffff16}
+li:hover,li:focus-within{background:#ffffff0c}
+.link-thumbnail{display:grid;place-items:center;flex:none;width:32px;height:32px;margin-inline-end:6px;border-radius:8px;background:#ffffff14;color:var(--muted)}
+.link-thumbnail svg,.icon svg{width:17px;height:17px}
+.link{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:inherit;font-weight:550;text-decoration:none;border-radius:4px}
+.icon{width:32px;height:32px;display:inline-grid;place-items:center;flex:none;border:0;border-radius:9px;background:transparent;color:var(--muted);padding:0}
+.icon:hover,#add{background:#ffffff15}
+.icon:active,#add:hover{background:#ffffff24}
+.icon[aria-pressed=true]{color:var(--accent)}
+.delete:hover,.delete:focus-visible{color:#ff9c9c}
+form{display:grid;gap:8px;margin:0 0 10px}
+input{display:block;width:100%;min-width:0;height:36px;margin-top:4px;padding:0 10px;border:1px solid #ffffff30;border-radius:10px;background:#ffffff12;font-weight:400;color:#f3f4f6}
+input[aria-invalid=true]{border-color:#ffc3c3}
+#editor[data-pointer-focus] input:focus-visible{outline:none;border-color:#9de1f599}
+#editor[data-pointer-focus] input[aria-invalid=true]:focus-visible{border-color:#ffc3c3}
+.actions{display:flex;justify-content:flex-end;flex-wrap:wrap;gap:8px}
+.actions button,#menu button,#retry{min-height:32px;padding:5px 10px;border:0;border-radius:8px;background:#ffffff14}
+#save{background:var(--accent);color:#18242b;font-weight:600}
+.field-error{display:block;margin-top:4px;color:#ffc3c3;overflow-wrap:anywhere}
+.field-error:empty{display:none}
+#menu{position:fixed;z-index:2;display:grid;gap:3px;min-width:min(130px,100%);max-height:100dvh;overflow:auto;padding:5px;background:#1c222c;border:1px solid #ffffff30;border-radius:10px}
+#menu button{text-align:left;background:transparent}
+#menu button:hover,#menu button:focus-visible{background:#ffffff24}
+.page-state{padding:12px 4px}
+.page-state p{margin:0 0 4px}
+.page-state strong{display:block;margin-bottom:4px;color:#f3f4f6;font-size:14px;font-weight:550}
+#retry{margin-top:4px}
+@media(max-width:240px){li .icon{width:28px}.link-thumbnail{width:28px;height:28px;margin-inline-end:3px}}
+</style><body><header><h1>链接收集</h1><output id="status" aria-live="polite"></output><button class="icon" id="add" type="button" title="添加链接" aria-label="添加链接" aria-expanded="false" aria-controls="editor" disabled></button></header><main class="link-content">
+<form id="editor" hidden novalidate>
+<label>网址<input name="url" type="url" autocomplete="off" aria-describedby="url-error"><output id="url-error" class="field-error" aria-live="polite"></output></label>
+<label><span id="title-label">名称（选填）</span><input name="title" maxlength="240" autocomplete="off" aria-describedby="title-error"><output id="title-error" class="field-error" aria-live="polite"></output></label>
+<div class="actions"><button type="button" id="cancel">取消</button><button type="button" id="save">保存</button></div>
+</form>
+<div id="load-state" class="page-state"><p role="status">正在读取收藏…</p><button type="button" id="retry" hidden>重试</button></div>
+<div id="empty-state" class="page-state" hidden><strong>还没有收藏</strong><p>拖入链接，或点＋添加。</p></div>
+<ul aria-label="收藏链接"></ul></main>
+<div id="menu" role="menu" aria-label="链接编辑" hidden><button type="button" role="menuitem" tabindex="-1" data-edit="title">重命名</button><button type="button" role="menuitem" tabindex="-1" data-edit="url">修改链接</button></div>
+<script>function webLink(value) {
+  const raw = value.trim();
+  if (!/^https?:\/\/[^\s]+$/i.test(raw)) return null;
+  try {
+    const url = new URL(raw);
+    return url.username || url.password ? null : url;
+  } catch {
+    return null;
+  }
+}
+
+function candidates(text) {
+  const raw=text.trim().replace(/[,;](?=https?:\/\/)/gi," ");
+  if(/^https?:\/\/[^\s<>"，。；、！？]+$/i.test(raw)) return [raw];
+  return (raw.match(/https?:\/\/[^\s<>"，。；、！？）】]+/gi)||[]).map(item=>{
+    let value=item.replace(/[,.;!?]+$/,"");
+    while(value.endsWith(")") && value.split(")").length>value.split("(").length)value=value.slice(0,-1);
+    return value;
+  });
+}
+function prepareBatch(current,text,entry) {
+  const items=entry?[entry.url]:candidates(text);
+  const seen=new Set(current.map(row=>row.url)), additions=[];
+  let duplicate=0, failed=items.length?0:1;
+  const remaining=[];
+  for(const raw of items){
+    const url=webLink(raw);
+    if(!url || url.href.length>2048){failed++;remaining.push(raw);continue;}
+    if(seen.has(url.href)){duplicate++;continue;}
+    if(current.length+additions.length>=100){failed++;remaining.push(raw);continue;}
+    seen.add(url.href);
+    additions.push({url:url.href,title:entry?.title||url.hostname});
+  }
+  return {additions,duplicate,failed,remaining};
+}
+function parseDrop(data) {
+  const get = type => data.getData(type) || "";
+  const uri = get("text/uri-list").split(/\r?\n/).map(line => line.trim())
+    .filter(line => line && !line.startsWith("#"));
+  if (uri.length > 1) return null;
+  const named = ["text/x-moz-url", "text/x-url", "text/x-moz-url-data", "URL"]
+    .map(type => {
+      const [raw, title] = get(type).split(/\r?\n/);
+      return {url: webLink(raw), title: title || (type === "text/x-moz-url-data" ? get("text/x-moz-url-desc") : "")};
+    });
+  const html = get("text/html");
+  const template = html && typeof document !== "undefined" ? document.createElement("template") : null;
+  if (template) template.innerHTML = html;
+  const anchors = Array.from(template?.content.querySelectorAll("a[href]") ?? []);
+  const url = webLink(uri[0] || "") || named.find(entry => entry.url)?.url ||
+    (candidates(get("text/plain")).length===1?webLink(candidates(get("text/plain"))[0]):null) || (anchors.length === 1 ? webLink(anchors[0].getAttribute("href") || "") : null);
+  if (!url) return null;
+  const anchor = anchors.find(item => webLink(item.getAttribute("href") || "")?.href === url.href);
+  const explicitTitle = named.find(entry => entry.url?.href === url.href && entry.title.trim())?.title;
+  const title = (anchor?.textContent.trim() || anchor?.getAttribute("title")?.trim() ||
+    explicitTitle?.trim() || url.hostname).replace(/\s+/g, " ");
+  return {url: url.href, title: title.slice(0, 240)};
+}
+
+async function openInBrowser(raw, host, notify) {
+  const url = webLink(raw);
+  if (!url) {
+    notify("网址无效", true);
+    return;
+  }
+  if (typeof host?.openExternal !== "function") {
+    notify("请更新小岛以打开网页", true);
+    return;
+  }
+  try {
+    await host.openExternal(url.href);
+  } catch {
+    notify("无法打开浏览器，请重试", true);
+  }
+}
+
+if (typeof module !== "undefined") module.exports = {parseDrop, openInBrowser, prepareBatch};
+if (typeof document !== "undefined") {
+  const form = document.querySelector("form");
+  const urlInput = form.elements.url;
+  const titleInput = form.elements.title;
+  const addButton = document.querySelector("#add");
+  const menu = document.querySelector("#menu");
+  const content = document.querySelector(".link-content");
+  const loadState = document.querySelector("#load-state");
+  const loadMessage = loadState.querySelector("p");
+  const retry = document.querySelector("#retry");
+  const emptyState = document.querySelector("#empty-state");
+  const list = document.querySelector("ul");
+  const status = document.querySelector("#status");
+  const titleLabel = document.querySelector("#title-label");
+  const saveButton = document.querySelector("#save");
+  let statusTimer;
+  function notify(message, temporary = false) {
+    clearTimeout(statusTimer);
+    status.classList.remove("fading");
+    status.textContent = message;
+    status.title = message;
+    if (temporary) statusTimer = setTimeout(() => {
+      status.classList.add("fading");
+      status.title = "";
+      statusTimer = setTimeout(() => { status.textContent = ""; }, 160);
+    }, 1500);
+  }
+  const icons = {
+    add: "M12 5v14M5 12h14",
+    pin: "M16 3l5 5-4 2-2 5-3 1-4-4 1-3 5-2 2-4ZM10 14l-6 6",
+    copy: "M8 8h12v13H8zM16 5V3H4v14h1",
+    delete: "M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 10v7m4-7v7",
+    link: "M10 13l4-4m-6 6-1 1a3 3 0 0 1-4-4l4-4a3 3 0 0 1 4 0m2 1 1-1a3 3 0 0 1 4 4l-4 4a3 3 0 0 1-4 0",
+  };
+  function icon(button, name) {
+    button.innerHTML = '<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="' + icons[name] + '"/></svg>';
+  }
+  icon(addButton, "add");
+  let links = [];
+  let ready=false;
+  const backlog=[];
+  const reply=(method,data)=>window.parent.postMessage({channel:"island-page-v1",method,...data},"*");
+  function collect(text,token,entry) {
+    if(!ready){backlog.push({text,token,entry});return;}
+    pending=pending.then(async()=>{
+      const {additions,duplicate,failed,remaining}=prepareBatch(links,text,entry);
+      let saved=0, reason="";
+      if(additions.length){
+        const next=[...additions,...links];
+        const size=new TextEncoder().encode(JSON.stringify({links:next})).length;
+        try{
+          if(size>16384)throw Error("容量不足");
+          await window.island.saveSettings({links:next});
+          links=next;saved=additions.length;render();
+        }catch{reason="，保存失败，请检查容量";}
+      }
+      const failures=failed+additions.length-saved;
+      if(failed)reason="，请检查网址或100条上限";
+      const used=new TextEncoder().encode(JSON.stringify({links})).length;
+      const message="成功 "+saved+" · 重复 "+duplicate+" · 失败 "+failures+reason+"（"+links.length+"/100，"+used+"/16384 字节）";
+      notify(message,!failures);
+      if(token)reply("dropResult",{token,ok:!failures,message,remaining:failures?(remaining.concat(saved?[]:additions.map(a=>a.url)).join("\n")||text):undefined});
+    }).catch(()=>{
+      notify("收藏异常，请重试");
+      if(token)reply("dropResult",{token,ok:false,message:"收藏异常，请重试"});
+    });
+  }
+  window.addEventListener("message",event=>{
+    const d=event.data;
+    if(event.source!==window.parent||d?.channel!=="island-page-v1")return;
+    if(d.method==="cancelDrop"&&typeof d.token==="string"){
+      const index=backlog.findIndex(job=>job.token===d.token);
+      if(index>=0)backlog.splice(index,1);
+    }
+    if(d.method==="queryDrop")reply("dropCapability",{protocol:"links.ack.v1"});
+    if(d.method==="collectDroppedText"&&typeof d.result==="string")collect(d.result,d.token);
+  });
+  let pending = Promise.resolve();
+  let editor = null;
+  let menuRow = null;
+  let menuOrigin = null;
+  const menuItems = Array.from(menu.querySelectorAll("button"));
+
+  function fieldError(field, message) {
+    document.getElementById(field.getAttribute("aria-describedby")).textContent = message;
+    if (message) field.setAttribute("aria-invalid", "true");
+    else field.removeAttribute("aria-invalid");
+  }
+
+  function updateScrollEdge() {
+    const bottom = content.scrollTop + content.clientHeight - list.offsetTop;
+    const fades = bottom > 0 && list.offsetHeight - bottom > 1;
+    list.toggleAttribute("data-fade", fades);
+    if (fades) {
+      list.style.setProperty("--fade-start", Math.max(0, bottom - 16) + "px");
+      list.style.setProperty("--fade-end", bottom + "px");
+    }
+  }
+  content.addEventListener("scroll", updateScrollEdge, {passive:true});
+  const resize = new ResizeObserver(updateScrollEdge);
+  for (const element of [content, list, form, loadState, emptyState]) resize.observe(element);
+
+  function save(change, afterSave, onFailure = message => notify(message)) {
+    pending = pending.then(async () => {
+      if (!ready) return;
+      const next = change(links);
+      if (!next) return;
+      try {
+        await window.island.saveSettings({links: next});
+        links = next;
+        render();
+        notify("已保存", true);
+        afterSave?.();
+      } catch {
+        onFailure("保存失败，请重试");
+      }
+    });
+    return pending;
+  }
+
+  function add(entry, afterSave, onFailure) {
+    if (!ready) {
+      notify("收藏尚未载入，请稍后重试");
+      return;
+    }
+    if (!entry) {
+      notify("请拖入或粘贴网页链接");
+      return;
+    }
+    return save(current => {
+      if (current.some(link => link.url === entry.url)) {
+        rowFor(entry.url)?.querySelector("a")?.focus();
+        if (onFailure) onFailure("这个网址已收藏");
+        else notify("已收藏", true);
+        return;
+      }
+      if (current.length >= 100 || entry.url.length > 2048) {
+        const message = "已达到 100 条上限，或网址过长";
+        if (onFailure) onFailure(message);
+        else notify(message);
+        return;
+      }
+      return [entry, ...current];
+    }, afterSave, onFailure);
+  }
+
+  function rowFor(url) {
+    return Array.from(list.children).find(row => row.dataset.url === url);
+  }
+
+  function closeMenu(restore = false) {
+    menu.hidden = true;
+    if (restore) menuOrigin?.focus();
+    menuRow = null;
+    menuOrigin = null;
+  }
+
+  function openMenu(row, x, y, above, trigger) {
+    menuRow = row;
+    menuOrigin = trigger;
+    menu.hidden = false;
+    menu.style.left = Math.max(0, Math.min(x, innerWidth - menu.offsetWidth)) + "px";
+    const top = y + menu.offsetHeight <= innerHeight ? y : above - menu.offsetHeight;
+    menu.style.top = Math.max(0, top) + "px";
+    menuItems[0].focus();
+  }
+
+  function openEditor(mode, link, pointerFocus = false) {
+    closeMenu();
+    fieldError(urlInput, "");
+    fieldError(titleInput, "");
+    editor = {mode, url: link?.url, origin:mode === "add" ? addButton : rowFor(link?.url)?.querySelector("a")};
+    titleLabel.textContent = mode === "add" ? "名称（选填）" : "名称";
+    urlInput.value = link?.url ?? "";
+    titleInput.value = link?.title ?? "";
+    urlInput.parentElement.hidden = mode === "title";
+    titleInput.parentElement.hidden = mode === "url";
+    form.hidden = false;
+    emptyState.hidden = true;
+    addButton.setAttribute("aria-expanded", "true");
+    form.scrollIntoView({block: "nearest"});
+    const field = mode === "title" ? titleInput : urlInput;
+    form.toggleAttribute("data-pointer-focus", pointerFocus);
+    field.focus();
+    field.select();
+  }
+
+  function closeEditor(url = editor?.url) {
+    const origin = editor?.origin;
+    editor = null;
+    form.hidden = true;
+    form.removeAttribute("data-pointer-focus");
+    emptyState.hidden = !ready || links.length > 0;
+    addButton.setAttribute("aria-expanded", "false");
+    (origin?.isConnected ? origin : rowFor(url)?.querySelector("a") ?? addButton).focus();
+  }
+
+  async function copyLink(url, origin) {
+    const field = document.createElement("textarea");
+    field.value = url;
+    field.readOnly = true;
+    field.style.cssText = "position:fixed;inset:0 auto auto 0;width:1px;height:1px;opacity:0;pointer-events:none";
+    document.body.append(field);
+    let copied = false;
+    try {
+      field.focus({preventScroll: true});
+      field.select();
+      copied = document.execCommand("copy");
+    } catch {
+      // Try the Clipboard API if selection-based copying is unavailable.
+    } finally {
+      field.remove();
+      origin.focus({preventScroll: true});
+    }
+    try {
+      if (!copied) await navigator.clipboard.writeText(url);
+      notify("已复制链接", true);
+    } catch {
+      notify("复制失败", true);
+    }
+  }
+
+  function rowButton(name, label, action) {
+    const button = document.createElement("button");
+    button.className = "icon " + name;
+    button.type = "button";
+    button.title = label;
+    button.setAttribute("aria-label", label);
+    icon(button, name);
+    button.onclick = action;
+    return button;
+  }
+
+  function render() {
+    closeMenu();
+    list.replaceChildren();
+    emptyState.hidden = !ready || links.length > 0 || Boolean(editor);
+    const ordered = [...links].sort((a, b) => Number(b.pinned === true) - Number(a.pinned === true));
+    for (const link of ordered) {
+      const row = document.createElement("li");
+      row.dataset.url = link.url;
+      const anchor = document.createElement("a");
+      anchor.className = "link";
+      anchor.href = link.url;
+      anchor.target = "_blank";
+      anchor.rel = "noopener noreferrer";
+      anchor.textContent = link.title;
+      anchor.title = link.title;
+      anchor.onclick = event => {
+        event.preventDefault();
+        void openInBrowser(link.url, window.island, notify);
+      };
+      row.addEventListener("contextmenu", event => {
+        event.preventDefault();
+        const trigger = event.target.closest("button,a") ?? anchor;
+        openMenu(row, event.clientX, event.clientY, event.clientY, trigger);
+      });
+      row.addEventListener("keydown", event => {
+        if (event.key !== "ContextMenu" && !(event.shiftKey && event.key === "F10")) return;
+        event.preventDefault();
+        const bounds = row.getBoundingClientRect();
+        openMenu(row, bounds.left, bounds.bottom, bounds.top, event.target);
+      });
+      const pin = rowButton("pin", link.pinned ? "取消置顶" : "置顶", () => save(current =>
+        current.map(item => item.url === link.url ? {...item, pinned: !item.pinned} : item),
+        () => rowFor(link.url)?.querySelector(".pin")?.focus()));
+      pin.setAttribute("aria-pressed", String(link.pinned === true));
+      const copy = rowButton("copy", "复制链接", () => copyLink(link.url, copy));
+      const remove = rowButton("delete", "删除", () => save(current => current.filter(item => item.url !== link.url),
+        () => (list.querySelector("a") ?? addButton).focus()));
+      const thumbnail = document.createElement("span");
+      thumbnail.className = "link-thumbnail";
+      thumbnail.setAttribute("aria-hidden", "true");
+      icon(thumbnail, "link");
+      row.append(thumbnail, anchor, pin, copy, remove);
+      list.append(row);
+    }
+  }
+
+  document.addEventListener("dragover", event => {
+    if (event.dataTransfer && !event.dataTransfer.types.includes("Files")) event.preventDefault();
+  });
+  document.addEventListener("drop", event => {
+    if (!event.dataTransfer || event.dataTransfer.files.length || event.dataTransfer.types.includes("Files")) return;
+    event.preventDefault();
+    collect(event.dataTransfer.getData("text/uri-list")||event.dataTransfer.getData("text/plain"),null,parseDrop(event.dataTransfer));
+  });
+  document.addEventListener("paste", event => {
+    if (!event.clipboardData || event.clipboardData.files.length) return;
+    if (event.target.closest?.("input")) return;
+    const entry = parseDrop(event.clipboardData);
+    const raw=event.clipboardData.getData("text/plain");
+    if(!entry&&!candidates(raw).length)return;
+    event.preventDefault();
+    collect(raw,null,entry);
+  });
+  addButton.onclick = event => editor ? closeEditor() : openEditor("add", undefined, event.detail > 0);
+  document.querySelector("#cancel").onclick = () => closeEditor();
+  menu.onclick = event => {
+    const mode = event.target.closest("button")?.dataset.edit;
+    const link = links.find(item => item.url === menuRow?.dataset.url);
+    if (mode && link) openEditor(mode, link, event.detail > 0);
+  };
+  menu.addEventListener("keydown", event => {
+    const step = event.key === "ArrowDown" ? 1 : event.key === "ArrowUp" ? -1 : 0;
+    if (!step) return;
+    event.preventDefault();
+    const index = menuItems.indexOf(document.activeElement);
+    menuItems[(index + step + menuItems.length) % menuItems.length].focus();
+  });
+  menu.addEventListener("focusout", event => {
+    if (event.relatedTarget && !menu.contains(event.relatedTarget)) closeMenu();
+  });
+  document.addEventListener("pointerdown", event => {
+    if (!menu.contains(event.target)) closeMenu();
+  });
+  document.addEventListener("keydown", event => {
+    if (event.key !== "Escape") return;
+    if (!menu.hidden) closeMenu(true);
+    else if (editor) closeEditor();
+    else return;
+    event.preventDefault();
+    event.stopPropagation();
+  });
+  form.addEventListener("input", event => {
+    if (event.target === urlInput || event.target === titleInput) fieldError(event.target, "");
+  });
+  form.addEventListener("focusout", event => {
+    if (event.target === urlInput || event.target === titleInput) form.removeAttribute("data-pointer-focus");
+  });
+  async function saveEditor() {
+    const active = editor;
+    if (!active || saveButton.disabled) return;
+    const field = active.mode === "title" ? titleInput : urlInput;
+    fieldError(field, "");
+    const url = active.mode === "title" ? webLink(active.url) : webLink(urlInput.value);
+    const title = titleInput.value.trim();
+    if (!url || url.href.length > 2048 || (active.mode === "title" && !title)) {
+      fieldError(field, active.mode === "title" ? "请输入名称" : "请输入有效的网页地址");
+      field.focus();
+      return;
+    }
+    const finish = () => {
+      if (editor === active) closeEditor(url.href);
+    };
+    const showError = message => {
+      if (editor === active) fieldError(field, message);
+      else notify(message);
+    };
+    saveButton.disabled = true;
+    try {
+      if (active.mode === "add") {
+        await add({url: url.href, title: title || url.hostname}, finish, showError);
+      } else {
+        await save(current => {
+          if (current.some(item => item.url === url.href && item.url !== active.url)) {
+            showError("这个网址已收藏");
+            return;
+          }
+          return current.map(item => item.url === active.url
+            ? {...item, url: url.href, title: title || item.title} : item);
+        }, finish, showError);
+      }
+    } finally {
+      saveButton.disabled = false;
+    }
+  }
+  saveButton.onclick = () => void saveEditor();
+  form.addEventListener("keydown", event => {
+    if (event.key === "Tab") form.removeAttribute("data-pointer-focus");
+    if (event.key !== "Enter" || event.isComposing || event.keyCode === 229 ||
+        (event.target !== urlInput && event.target !== titleInput)) return;
+    event.preventDefault();
+    if (!event.repeat) void saveEditor();
+  });
+  form.addEventListener("submit", event => event.preventDefault());
+  async function load() {
+    const returnFocus = document.activeElement === retry;
+    retry.disabled = true;
+    loadMessage.textContent = "正在读取收藏…";
+    try {
+      const result = await window.island.loadSettings();
+      links = (Array.isArray(result?.links) ? result.links : []).filter(link =>
+        typeof link?.title === "string" && typeof link.url === "string" && webLink(link.url));
+      ready = true;
+      addButton.disabled = false;
+      loadState.hidden = true;
+      render();
+      if (returnFocus) addButton.focus();
+      for(const job of backlog.splice(0))collect(job.text,job.token,job.entry);
+    } catch {
+      loadMessage.textContent = "无法读取本地收藏，请重试。";
+      retry.hidden = false;
+      retry.disabled = false;
+      if (returnFocus) retry.focus();
+    }
+  }
+  retry.onclick = () => void load();
+  void load();
+}
+</script></body></html>

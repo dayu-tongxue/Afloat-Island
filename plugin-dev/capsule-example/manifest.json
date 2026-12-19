@@ -1,0 +1,33 @@
+{
+  "id": "example.capsule-summary",
+  "name": "胶囊摘要示例",
+  "author": "Afloat Island",
+  "description": "演示胶囊摘要接口。",
+  "version": "1.0.0",
+  "apiVersion": 1,
+  "entry": "index.html",
+  "icon": "icon.png",
+  "widthTier": 2,
+  "capsule": {
+    "version": 1,
+    "wide": {
+      "groups": [
+        {
+          "icon": "plugin",
+          "text": "便笺"
+        },
+        {
+          "binding": "summary",
+          "tone": "muted"
+        }
+      ]
+    },
+    "compact": {
+      "groups": [
+        {
+          "binding": "summary"
+        }
+      ]
+    }
+  }
+}

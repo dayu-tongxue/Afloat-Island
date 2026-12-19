@@ -1,0 +1,1 @@
+Platform package declares the same license as esbuild@0.28.2; original parent package notices copied. Platform package has no separate license file in the installed distribution.

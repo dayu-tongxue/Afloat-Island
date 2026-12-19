@@ -1,0 +1,15 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><title>倒计时</title>
+<style>body{margin:0;padding:6px 12px;color:#f3f4f6;font:14px "Segoe UI",sans-serif}main{display:flex;flex-wrap:wrap;gap:10px;align-items:center}output{font:600 32px "Segoe UI";font-variant-numeric:tabular-nums}input,button{color:inherit;background:#232934;border:1px solid #6c7583;border-radius:7px;padding:5px 9px}input{width:4em}small{display:block;margin-top:6px}</style>
+<main><output id="remaining">01:00</output><label>分钟 <input id="minutes" type="number" min="1" max="120" value="1"></label><button id="toggle">开始</button><button id="reset">重置</button></main><small id="status" role="status"></small>
+<script>
+const display=document.getElementById('remaining'), input=document.getElementById('minutes'), toggle=document.getElementById('toggle'), status=document.getElementById('status');
+let remaining=60000, end=0;
+const valid=n=>Number.isInteger(n)&&n>=1&&n<=120;
+function render(){if(end){remaining=Math.max(0,end-Date.now());if(!remaining){end=0;toggle.textContent='开始';status.textContent='倒计时结束';}}const s=Math.ceil(remaining/1000);display.textContent=String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0');}
+function reset(){end=0;remaining=(valid(input.valueAsNumber)?input.valueAsNumber:1)*60000;toggle.textContent='开始';status.textContent='';render();}
+toggle.onclick=()=>{if(end){render();end=0;toggle.textContent='继续';}else{if(!remaining)reset();end=Date.now()+remaining;toggle.textContent='暂停';}render();};
+document.getElementById('reset').onclick=reset;
+input.onchange=async()=>{reset();if(!valid(input.valueAsNumber))return;try{await island.saveSettings({minutes:input.valueAsNumber});}catch{status.textContent='无法保存预设';}};
+island.loadSettings().then(data=>{if(valid(data?.minutes)){input.value=data.minutes;reset();}}).catch(()=>{status.textContent='无法读取预设';});
+setInterval(render,250);
+</script></html>
