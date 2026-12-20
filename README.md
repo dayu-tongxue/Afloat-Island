@@ -2,7 +2,7 @@
 
 <img src="src-tauri/icons/logo.png" width="96" alt="Afloat Island">
 
-![Windows x64](https://img.shields.io/badge/Windows-x64-blue) ![Version](https://img.shields.io/badge/version-6.1.26-blue) ![License](https://img.shields.io/badge/license-GPL--3.0--only-green)
+![Windows x64](https://img.shields.io/badge/Windows-x64-blue) ![Version](https://img.shields.io/badge/version-6.1.27-blue) ![License](https://img.shields.io/badge/license-GPL--3.0--only-green)
 
 [下载测试版](https://github.com/dayu-tongxue/Afloat-Island/releases) · [问题反馈](https://github.com/dayu-tongxue/Afloat-Island/issues) · [用户交流群](docs/community.md) · [支持作者](docs/support.md)
 
@@ -57,7 +57,7 @@ Web 预览不提供原生功能。安装器输出位于 src-tauri/target/x86_64-
 
 ## 对应源码和品牌声明
 
-6.1.26 修改日期：2026-12-20。发行时在同一 Release 附对应源码 ZIP 与 SHA-256；参见 [对应源码说明](licenses/SOURCE-AVAILABILITY.md)、[MPL 源码](licenses/MPL-SOURCE.md) 和 [品牌声明](licenses/BRAND-NOTICES.md)。
+6.1.27 修改日期：2026-12-20。发行时在同一 Release 附对应源码 ZIP 与 SHA-256；参见 [对应源码说明](licenses/SOURCE-AVAILABILITY.md)、[MPL 源码](licenses/MPL-SOURCE.md) 和 [品牌声明](licenses/BRAND-NOTICES.md)。
 
 安装版首次启动自动检查随附插件，较旧官方版本自动升级，较新、自定义或已卸载插件保留。升级失败在设置 → 插件重试。
 
@@ -65,7 +65,7 @@ Web 预览不提供原生功能。安装器输出位于 src-tauri/target/x86_64-
 
 微信、QQ 仅显示通用消息提醒及时间。当前发布许可与品牌核查进展见 [第三方服务许可核查](docs/service-permission-review-6.1.16.md) 和 [软件名称及商标核查](docs/brand-review.md)。专项服务许可仍待确认。商标检索按开发者决定结束本轮核查。
 
-源码对照、许可证清单和插件源码关系的最新结果见 [6.1.26 增量版权审计](docs/copyright-review-6.1.26.md)。
+源码对照、许可证清单和插件源码关系的最新结果见 [6.1.27 增量版权审计](docs/copyright-review-6.1.27.md)。
 
 
 ## 安装和数据

@@ -7,6 +7,7 @@ import {invoke,isTauri} from "@tauri-apps/api/core";
 type Entry={time:number;version:string;window:string;module:string;summary:string;count:number};
 type Status={enabled:boolean;bytes:number;errors:Entry[]};
 const changes=[
+  ["6.1.27","关于与维护直接展示交流群和赞赏二维码。"],
   ["6.1.26","支持作者页面可在线刷新赞赏二维码。"],
   ["6.1.25","AI 会话入口在客户端全部未启用时也可打开。"],
   ["6.1.24","修复导航排序手柄拖动，支持边缘滚动及取消操作。"],
@@ -100,38 +101,35 @@ const qrContent={
 type QrRequest={id:number;status:"loading"|"ready"|"failed"};
 function ProjectQr({kind,onError}:{kind:ProjectQrKind;onError:(message:string)=>void}){
   const content=qrContent[kind];
-  const [request,setRequest]=useState<QrRequest|null>(null);
-  const lastRequest=useRef(0);
+  const lastRequest=useRef(Date.now());
+  const [request,setRequest]=useState<QrRequest>(()=>({id:lastRequest.current,status:"loading"}));
   function refresh(){
     lastRequest.current=Math.max(Date.now(),lastRequest.current+1);
     setRequest({id:lastRequest.current,status:"loading"});
   }
   function finish(id:number,status:"ready"|"failed"){
-    setRequest(previous=>previous?.id===id && previous.status==="loading"?{id,status}:previous);
+    setRequest(previous=>previous.id===id && previous.status==="loading"?{id,status}:previous);
   }
   useEffect(()=>{
-    if(request===null||request.status!=="loading")return;
+    if(request.status!=="loading")return;
     const timeout=window.setTimeout(()=>finish(request.id,"failed"),15000);
     return ()=>window.clearTimeout(timeout);
   },[request]);
-  return <details className="aboutSupport aboutCommunity" onToggle={event=>{
-    if(event.currentTarget.open)refresh();
-    else setRequest(null);
-  }}>
-    <summary>{content.title}</summary>
+  return <section className="aboutQrCard" aria-label={content.title}>
+    <h3>{content.title}</h3>
     <p>{content.description}</p>
-    {request!==null && <>
+    <div className="aboutQrImage">
       {request.status==="loading" && <p role="status">正在加载二维码…</p>}
       {request.status==="failed" ? <p role="status">{content.failed}</p> :
-        <img key={request.id} className="communityQr" src={content.url+"?v="+request.id}
+        <img key={request.id} src={content.url+"?v="+request.id}
           alt={content.alt} referrerPolicy="no-referrer" style={{display:request.status==="ready"?"block":"none"}}
           onLoad={()=>finish(request.id,"ready")} onError={()=>finish(request.id,"failed")}/>}
-      <div className="toolActions">
-        <button type="button" onClick={refresh}>刷新二维码</button>
-        <button type="button" disabled={!isTauri()} onClick={()=>void invoke("open_project_link",{key:kind}).then(()=>onError(""),e=>onError(String(e)))}>{content.page}</button>
-      </div>
-    </>}
-  </details>;
+    </div>
+    <div className="toolActions">
+      <button type="button" onClick={refresh} aria-label={"刷新"+content.title+"二维码"}>刷新</button>
+      <button type="button" disabled={!isTauri()} onClick={()=>void invoke("open_project_link",{key:kind}).then(()=>onError(""),e=>onError(String(e)))}>{content.page}</button>
+    </div>
+  </section>;
 }
 
 export function AboutSettings({version,historyUnlocked}:{version:string;historyUnlocked:boolean}){
@@ -151,11 +149,13 @@ export function AboutSettings({version,historyUnlocked}:{version:string;historyU
       <img className="aboutMark" src={appIcon} alt=""/><div><strong>Afloat Island {version && "v"+version}</strong><p>一方浮屿</p><p>在屏幕顶部查看待办、计时、音乐、文件中转和 AI 状态。</p></div>
     </div></div></section>
     <section className="settingsGroup"><h2>项目与支持</h2><div className="settingsCard">
+      <div className="aboutQrGrid">
+        <ProjectQr kind="community" onError={setError}/>
+        <ProjectQr kind="support" onError={setError}/>
+      </div>
       {([["homepage","项目主页"],["feedback","问题反馈"],["releases","下载新版"]] as const).map(([key,label])=><div className="settingsRow" key={key}>
         <span>{label}</span>{projectLinks[key] ? <button type="button" disabled={!isTauri()} onClick={()=>void invoke("open_project_link",{key}).then(()=>setError(""),e=>setError(String(e)))}>打开{label}</button> : <small>发布后开放</small>}
       </div>)}
-      <ProjectQr kind="community" onError={setError}/>
-      <ProjectQr kind="support" onError={setError}/>
       <details><summary>查看开源许可</summary>
         <h3>GNU GPL v3.0</h3><pre className="aboutLicenseText">{license}</pre>
         <h3>Copyright (c) 2026 dayu-tongxue（本项目自有部分）</h3><h3>第三方许可声明</h3><pre className="aboutLicenseText">{notices}</pre>

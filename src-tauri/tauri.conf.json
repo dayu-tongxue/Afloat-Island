@@ -1,7 +1,7 @@
 {
   "productName": "Afloat Island",
   "mainBinaryName": "island-rebuild",
-  "version": "6.1.26",
+  "version": "6.1.27",
   "identifier": "local.island.rebuild",
   "build": {
     "beforeDevCommand": "pnpm dev --port 1438 --strictPort",

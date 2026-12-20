@@ -1,7 +1,7 @@
 [package]
 name = "island-rebuild"
 default-run = "island-rebuild"
-version = "6.1.26"
+version = "6.1.27"
 edition = "2021"
 license = "GPL-3.0-only"
 [dependencies]
