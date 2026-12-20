@@ -10,6 +10,12 @@
 
 以下为 6.1.25 实际 Web 界面演示，原生插件及系统集成功能需在 Windows 安装版中体验。
 
+| 第一阶段 | 第二阶段（空闲） |
+| --- | --- |
+| ![细线](docs/screenshots/island-line.png) | ![胶囊](docs/screenshots/island-capsule.png) |
+
+<img src="docs/screenshots/island-panel.png" width="600" alt="第三阶段待办面板">
+
 <img src="docs/screenshots/settings.png" width="650" alt="设置界面">
 
 <img src="docs/screenshots/navigation.png" width="650" alt="导航模块设置">
