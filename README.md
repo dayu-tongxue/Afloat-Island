@@ -14,19 +14,23 @@
   <a href="LICENSE"><img src="https://img.shields.io/badge/License-GPL--3.0--only-485465?style=flat-square" alt="GPL-3.0-only"></a>
 </p>
 
-<a href="https://github.com/dayu-tongxue/Afloat-Island/releases"><img src="https://img.shields.io/badge/下载测试版-Windows%20x64-1675CE?style=for-the-badge" alt="下载测试版 · Windows x64"></a>
+<a href="https://github.com/dayu-tongxue/Afloat-Island/releases"><img src="https://img.shields.io/badge/下载测试版-Windows%20x64-1675CE?style=for-the-badge" alt="首次公开测试 · Windows x64"></a>
 
 [安装指南](#安装指南)　·　[问题反馈](https://github.com/dayu-tongxue/Afloat-Island/issues)　·　[用户交流群](docs/community.md)　·　[支持作者](docs/support.md)
 
-<img src="docs/screenshots/island-panel.png" width="600" alt="展开后的待办面板，顶部可切换分类，下方可查看计划、记录和日记">
+**6.1.27 Beta · 首次公开测试**
+
+<img src="docs/screenshots/island-full.png" width="680" alt="番茄钟宽面板，顶部完整展示 13 个分类入口">
+
+<sub>八个随附插件已启用的界面演示 · 邮箱与消息共用入口</sub>
 
 </div>
 
 ## 从一条细线到完整面板
 
 <p align="center">
-  <img src="docs/screenshots/island-line.png" alt="收起的细线">　→　
-  <img src="docs/screenshots/island-capsule.png" alt="空闲胶囊">　→　
+  <img src="docs/screenshots/island-line.png" alt="收起的细线" width="80" width="80">　→　
+  <img src="docs/screenshots/island-capsule.png" alt="两项待办胶囊" width="170">　→　
   <a href="docs/screenshots/island-panel.png"><img src="docs/screenshots/island-panel.png" width="32%" alt="展开的面板"></a>
 </p>
 
@@ -62,7 +66,7 @@
   <a href="docs/screenshots/navigation.png"><img src="docs/screenshots/navigation.png" width="48%" alt="导航模块排序与显示开关"></a>
 </p>
 
-本页截图来自 6.1.25 Web 演示，点击设置图片可查看大图。原生插件和系统集成需使用 Windows 安装版。
+截图使用 6.1.27 Web 界面、随附插件清单与模拟数据。宽面板可展示完整导航，标准面板空间不足时自动分页。原生功能请在 Windows 安装版体验。
 
 ## 安装指南
 
@@ -111,7 +115,7 @@ pnpm installer           # 构建安装包
 6.1.27 修改日期为 2026-12-20。发行时在同一 Release 提供对应源码 ZIP 和 SHA-256。第三方服务专项许可仍待确认，本轮商标检索已按开发者决定结束。
 
 - [对应源码说明](licenses/SOURCE-AVAILABILITY.md) · [MPL 源码](licenses/MPL-SOURCE.md) · [MPL 完整性记录](docs/mpl-source-integrity.json)
-- [6.1.5 素材来源](docs/assets-provenance.md) · [品牌声明](licenses/BRAND-NOTICES.md) · [软件名称及商标核查](docs/brand-review.md)
-- [许可核查](docs/license-review.md) · [第三方服务许可核查](docs/service-permission-review-6.1.16.md) · [6.1.27 增量版权审计](docs/copyright-review-6.1.27.md)
+- [素材来源](docs/assets-provenance.md) · [品牌声明](licenses/BRAND-NOTICES.md) · [软件名称及商标核查](docs/brand-review.md)
+- [许可核查](docs/license-review.md) · [第三方服务许可核查](docs/service-permission-review-6.1.16.md) · [版权审计](docs/copyright-review-6.1.27.md)
 
 [第三方许可与来源](THIRD_PARTY_NOTICES.md)
