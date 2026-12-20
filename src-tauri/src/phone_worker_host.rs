@@ -130,3 +130,17 @@ pub(crate) fn switch_address(address:std::net::Ipv4Addr,page:String)->Result<Val
     if let Some(error)=reply["error"].as_str(){return Err(error.into());}
     Ok(reply["value"].clone())
 }
+
+#[cfg(test)]
+pub(crate) struct BusyTestWorker;
+#[cfg(test)]
+impl Drop for BusyTestWorker {
+    fn drop(&mut self) { stop(); }
+}
+#[cfg(test)]
+pub(crate) fn start_busy_test_worker(exe:&Path,folder:PathBuf,library:crate::library::Shared)->Result<BusyTestWorker,String>{
+    let mut slot=WORKER.lock().map_err(|_|"worker lock")?;
+    if slot.is_some(){return Err("worker already running".into());}
+    *slot=Some(Worker::start(exe,folder,library)?);
+    Ok(BusyTestWorker)
+}

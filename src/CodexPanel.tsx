@@ -46,7 +46,11 @@ export function useCodex(settings:Settings, deferred:boolean, quiet:boolean, pro
   latest.current={settings,quiet};
   const enabled=Boolean(provider==="codex"?settings.codexEnabled:provider==="claude"?settings.claudeEnabled:settings.workbuddyEnabled);
   useEffect(()=>{
-    if(!enabled || !isTauri()) {setNotices([]);return;}
+    if(!enabled || !isTauri()) {
+      setData({connected:false,events:[],titles:{}});setSessions([]);setUnread({});setNotices([]);
+      waitingAlerts.current.clear();completedAlerts.current.clear();shown.current=undefined;lastSound.current=undefined;
+      return;
+    }
     let alive=true, timeout=0, failures=0, known:Set<string>|null=null;
     let workbuddyEvents:CodexEvent[]=[];
     const listeningSince=Date.now();
@@ -227,7 +231,7 @@ export function CodexPanel({codex,claude,workbuddy,settings,sort,selected,onSele
         onSelect={()=>onSelect(filter===agent.provider?undefined:{provider:agent.provider})}/>)}</div>
       {focusedTitle && <div className="codexTitlePreview" aria-hidden="true">{focusedTitle}</div>}
     </div>
-    {!sessions.length && <div className="row muted">{agents.some(agent=>agent.connected)?"等待会话活动。":"暂无会话，可在小岛设置中测试连接。"}</div>}
+    {!sessions.length && <div className="row muted">{!enabledAgents.length?"请在设置中启用 AI 会话来源。":agents.some(agent=>agent.connected)?"等待会话活动。":"暂无会话，可在小岛设置中测试连接。"}</div>}
     {sessions.length > 0 && <div ref={list} className="codexSessionList islandListScrollbar" aria-label="会话列表">
     {ordered.map(session=>{
       const {agent,originalId:id}=session;
@@ -280,15 +284,16 @@ export function CodexSettings({settings,change,saveCredits}:{settings:Settings;c
       .catch(error=>{if(!disposed)setMessage(String(error));});
     return ()=>{disposed=true;};
   },[]);
-  async function action(mode:"connect"|"disconnect"|"test") {
+  async function action(mode:"connect"|"disconnect"|"test"|"clear") {
     setBusy(true);
     try {
-      if(mode!=="test") await invoke("codex_configure",{enabled:mode==="connect"});
+      if(mode!=="test") await invoke("codex_configure",{enabled:mode==="connect",clearCache:mode==="clear"});
+      if(mode==="clear")change("codexEnabled",false);
       const status=await read();
       const state=getConnection(status);
       setConnection(state);
       const last=status.events.at(-1);
-      setMessage(mode==="disconnect"?"已断开连接":state==="ready"&&last
+      setMessage(mode==="clear"?"已断开并清除 Afloat Island 事件缓存。":mode==="disconnect"?"已断开连接":state==="ready"&&last
         ?"最近一次收到事件："+new Date(last.time).toLocaleString()
         :state==="pending"?"请在 Codex 审核并信任钩子，发送一条消息，再测试连接。"
         :state==="repair"?"钩子配置与当前程序不一致，请修复连接。":"尚未连接 Codex。");
@@ -300,10 +305,12 @@ export function CodexSettings({settings,change,saveCredits}:{settings:Settings;c
       checked={Boolean(settings[key])} onChange={event=>change(key,event.currentTarget.checked)}/></label>;
   }
   return <>
+    <p>WorkBuddy 读取本机会话状态及额度，关闭入口可停止轮询和清除内存事件。</p>
     <WorkBuddySettings settings={settings} onEnable={enabled=>change("workbuddyEnabled",enabled)} saveCredits={saveCredits}/>
     <ClaudeSettings enabled={Boolean(settings.claudeEnabled)} onEnable={enabled=>change("claudeEnabled",enabled)}/>
     <section className="settingsGroup">
       <h2>接入 Codex</h2>
+      <p>读取本机 Codex 会话标题、最近提示、工具状态及额度。清理只删除小岛生成的事件缓存。</p><button type="button" disabled={busy||!isTauri()} onClick={()=>{if(window.confirm("断开 Codex 钩子并清除小岛事件缓存？"))void action("clear");}}>断开并清除缓存</button>
       <div className="settingsCard">
         <div className="settingsRow connectionSummary"><span>{connectionLabels[connection]}</span><div className="toolActions">
           {connection!=="disconnected"?<>
@@ -355,15 +362,16 @@ function ClaudeSettings({enabled,onEnable}:{enabled:boolean;onEnable:(value:bool
     }).catch(()=>{if(alive)setQuota("读取本地额度失败。");});
     return ()=>{alive=false;};
   },[enabled]);
-  async function action(mode:"connect"|"disconnect"|"test") {
+  async function action(mode:"connect"|"disconnect"|"test"|"clear") {
     setBusy(true);
     try {
-      if(mode!=="test")await invoke("claude_configure",{enabled:mode==="connect"});
+      if(mode!=="test")await invoke("claude_configure",{enabled:mode==="connect",clearCache:mode==="clear"});
+      if(mode==="clear")onEnable(false);
       const state=await read("claude");
       const result=getConnection(state);
       setConnection(result);
       setDiagnostic(state.diagnostic??"");
-      setMessage(result==="ready"?"已收到 Claude Code 事件。":result==="pending"
+      setMessage(mode==="clear"?"已断开并清除 Afloat Island 事件缓存。":result==="ready"?"已收到 Claude Code 事件。":result==="pending"
         ?"钩子已配置。请在 Claude Code 查看钩子，然后发送一条消息并测试连接。"
         :result==="repair"?"请修复连接后重试。":"Claude Code 钩子未连接。");
       if(mode==="connect")onEnable(true);
@@ -372,6 +380,7 @@ function ClaudeSettings({enabled,onEnable}:{enabled:boolean;onEnable:(value:bool
   }
   return <section className="settingsGroup">
     <h2>Claude Code</h2>
+    <p>读取本机 Claude 会话、钩子事件与用量。清理不影响原始会话。</p><button type="button" disabled={busy||!isTauri()} onClick={()=>{if(window.confirm("断开 Claude 钩子并清除小岛事件缓存？"))void action("clear");}}>断开并清除缓存</button>
     <div className="settingsCard">
       <label className="settingsRow">启用 Claude Code<input className="settingsSwitch" type="checkbox"
         checked={enabled} onChange={event=>onEnable(event.currentTarget.checked)}/></label>

@@ -7,6 +7,7 @@ use std::{
 };
 const MAX_UPLOAD: u64 = 8 * 1024 * 1024 * 1024;
 const PAIRING_SECONDS: u64 = 180;
+const CONNECTED_SECONDS: u64 = 3600;
 const PAGE: &str = include_str!("phone_transfer.html");
 #[derive(Clone, Serialize)]
 struct Offer { name: String, size: u64 }
@@ -39,7 +40,7 @@ struct Progress {
 #[derive(Serialize)]
 pub struct Status {
     url:String,state:&'static str,peer:Option<String>,
-    adapters: Vec<crate::phone_network::Adapter>, adapter_name: String, pairing_seconds: u64,
+    adapters: Vec<crate::phone_network::Adapter>, adapter_name: String, pairing_seconds: u64, session_seconds: u64,
     incoming:Progress,outgoing:Progress,offers:Vec<OfferedFile>,
 }
 
@@ -64,7 +65,7 @@ impl Session {
     }
     fn active(&self) -> bool {
         !self.cancelled.load(Relaxed) && self.started.elapsed() < Duration::from_secs(
-            if self.peer.lock().unwrap().as_ref().is_some_and(|peer| peer.approved) { 3600 } else { PAIRING_SECONDS })
+            if self.peer.lock().unwrap().as_ref().is_some_and(|peer| peer.approved) { CONNECTED_SECONDS } else { PAIRING_SECONDS })
     }
 }
 impl Direction {
@@ -98,7 +99,7 @@ impl Session {
             None=>"waiting",Some(peer) if !peer.approved=>"confirm",_=>"connected",
         }},peer:peer.as_ref().map(|p|p.ip.to_string()),
         adapters:self.adapters.clone(),adapter_name:self.adapter_name.clone(),
-        pairing_seconds:PAIRING_SECONDS.saturating_sub(self.started.elapsed().as_secs()),incoming:self.incoming.progress(),
+        pairing_seconds:PAIRING_SECONDS.saturating_sub(self.started.elapsed().as_secs()),session_seconds:CONNECTED_SECONDS.saturating_sub(self.started.elapsed().as_secs()),incoming:self.incoming.progress(),
         outgoing:self.outgoing.progress(),offers:self.offers()}
     }
 }
@@ -231,6 +232,7 @@ fn serve(mut socket:TcpStream,peer:SocketAddr,session:&Session)->io::Result<()>{
     if header("Host")!=Some(session.host.as_str()) || header("Transfer-Encoding").is_some() || request.headers.iter().filter(|h|h.name.eq_ignore_ascii_case("Content-Length")).count()>1 {
         return reply(&mut socket,"400 Bad Request","text/plain",b"Invalid framing");
     }
+    if !session.active(){return reply(&mut socket,"403 Forbidden","text/plain",b"Session expired");}
     if method=="GET" && path=="/" {return reply(&mut socket,"200 OK","text/html; charset=utf-8",session.page.as_bytes());}
     if method=="POST" && path=="/pair" && header("X-Pair")==Some(session.token.as_str()) {
         let mut claim=session.peer.lock().unwrap();
@@ -247,7 +249,7 @@ fn serve(mut socket:TcpStream,peer:SocketAddr,session:&Session)->io::Result<()>{
     let authorized=session.peer.lock().unwrap().as_ref().and_then(|p|
         (p.ip==peer.ip() && key==Some(p.key.as_str())).then_some(p.approved));
     if method=="GET" && route=="/state" && authorized.is_some(){
-        return json(&mut socket,serde_json::json!({"approved":authorized==Some(true),"uploadBusy":session.incoming.busy.load(Relaxed),"downloadBusy":session.outgoing.busy.load(Relaxed),
+        return json(&mut socket,serde_json::json!({"approved":authorized==Some(true),"sessionSeconds":CONNECTED_SECONDS.saturating_sub(session.started.elapsed().as_secs()),"uploadBusy":session.incoming.busy.load(Relaxed),"downloadBusy":session.outgoing.busy.load(Relaxed),
             "files":if authorized==Some(true) {session.offers()} else {vec![]},
             "download":if authorized==Some(true){Some(session.outgoing.progress())}else{None}}));
     }
@@ -545,6 +547,7 @@ mod tests {
             let response=request(&listener,session,&format!("GET /state HTTP/1.1\r\nX-Session: {key}"),b"");
             let body=response.windows(4).position(|bytes|bytes==b"\r\n\r\n").unwrap()+4;
             let state:serde_json::Value=serde_json::from_slice(&response[body..]).unwrap();
+            assert!(state["sessionSeconds"].as_u64().unwrap() <= CONNECTED_SECONDS);
             assert_eq!(state["download"]["offer_id"],0);
             assert_eq!(state["download"]["sent"],5);
             assert_eq!(state["files"][0]["state"],"sent");
@@ -553,6 +556,11 @@ mod tests {
             let _=worker.join().unwrap();
         });
         assert_eq!(fs::read_dir(&folder).unwrap().count(),3);
+        session.cancelled.store(false,Relaxed);
+        session.started=Instant::now()-Duration::from_secs(CONNECTED_SECONDS);
+        assert!(!session.active());
+        assert_eq!(session.status().session_seconds,0);
+        assert_eq!(session.status().state,"expired");
         drop(session);
         let _=fs::remove_dir_all(root);
     }

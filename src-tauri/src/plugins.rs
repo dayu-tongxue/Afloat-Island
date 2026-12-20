@@ -130,30 +130,53 @@ impl PluginStore {
         }
         Ok(())
     }
-    pub(crate) fn upgrade_stock_page(&self, source: &str) -> Result<(), String> {
+    pub(crate) fn upgrade_stock_page(&self, source: &str) -> Result<crate::bundled_plugins::Upgrade, String> {
         use sha2::{Digest, Sha256};
         let target = parse(source)?;
-        let hash = |value: Option<&str>| value.map(|value| format!("{:x}", Sha256::digest(value.as_bytes())));
+        // Frozen manifests retain the provenance of versions actually shipped by this host.
+        const STOCK: &[&str] = &[
+            include_str!("../../stock-manifests/Afloat-Link-Collector-1.0.14.island-plugin"),
+            include_str!("../../stock-manifests/Afloat-Link-Collector-1.0.15.island-plugin"),
+            include_str!("../../stock-manifests/Afloat-Link-Collector-1.0.17.island-plugin"),
+            include_str!("../../stock-manifests/Island-Rebuild-Mail.island-plugin.json"),
+            include_str!("../../stock-manifests/Island-Rebuild-Messages.island-plugin.json"),
+            include_str!("../../stock-manifests/Island-Rebuild-Phone-Transfer.island-plugin.json"),
+            include_str!("../../stock-manifests/Island-Rebuild-Pomodoro.island-plugin.json"),
+            include_str!("../../stock-manifests/afloat-tools.network-traffic-1.1.0.island-plugin"),
+            include_str!("../../stock-manifests/afloat-tools.network-traffic-1.1.1.island-plugin"),
+            include_str!("../../stock-manifests/quick-notes.json"),
+        ];
+        let known: Vec<serde_json::Value> = STOCK.iter().map(|source| parse(source).and_then(|m|serde_json::to_value(m).map_err(err))).collect::<Result<_,_>>()?;
         let stock = |row: &Installed| {
             let m = &row.manifest;
-            if m.id != target.id { return false; }
-            let (expected_html, expected_icon) = match (m.id.as_str(), m.version.as_str()) {
-                ("afloat-tools.link-collector", "1.0.14") => ("1031282a57e8731ef77271b5421618e9a2ed565865684c394958b50b4f184f72", None),
-                ("afloat-tools.link-collector", "1.0.15") => ("c4abde5ef377d472a235dc83002586f4afb748574d44a0feaed7bf541cfab670", None),
-                ("afloat-tools.link-collector", "1.0.16") => ("ef163c7d59c9fb5a9d5f2f7d649ca5873af38833ac1ea193beee0731ad644cd7", Some("5396456359860354865362287f91d8cf93fedeef18212fb82e5707152be442d4")),
-                ("afloat-tools.network-traffic", "1.1.0") => ("2b5d370165822bc5b5263d72d8777e27eb327dc86dd4f276ea42fbcc55e8686c", Some("9a55567300fd08ce28412ca276485d31bc54afcae0cb4263b473cadc7d051ccd")),
-                _ => return false,
-            };
-            hash(m.entry_html.as_deref()).as_deref() == Some(expected_html)
-                && expected_icon.is_none_or(|expected| hash(m.icon_png.as_deref()).as_deref() == Some(expected))
+            if m.id != target.id || m.page != target.page || !crate::bundled_plugins::newer(&target.version,&m.version) { return false; }
+            if serde_json::to_value(m).is_ok_and(|value|known.contains(&value)) { return true; }
+            // Archived 1.0.16 has recorded HTML/icon digests, and the other metadata
+            // must match the official 1.0.17 snapshot. Preserve custom manifests.
+            if m.id == "afloat-tools.link-collector" && m.version == "1.0.16" {
+                let hash=|value: Option<&str>|value.map(|v|format!("{:x}",Sha256::digest(v.as_bytes())));
+                if hash(m.entry_html.as_deref()).as_deref()!=Some("ef163c7d59c9fb5a9d5f2f7d649ca5873af38833ac1ea193beee0731ad644cd7")
+                    || hash(m.icon_png.as_deref()).as_deref()!=Some("5396456359860354865362287f91d8cf93fedeef18212fb82e5707152be442d4") { return false; }
+                if let Ok(mut official)=parse(include_str!("../../stock-manifests/Afloat-Link-Collector-1.0.17.island-plugin")) {
+                    official.version=m.version.clone();
+                    official.entry_html=m.entry_html.clone();
+                    official.icon_png=m.icon_png.clone();
+                    return serde_json::to_value(&official).ok()==serde_json::to_value(m).ok();
+                }
+            }
+            false
         };
-        if !self.items.lock().map_err(err)?.iter().any(stock) { return Ok(()); }
+        if !self.items.lock().map_err(err)?.iter().any(stock) { return Ok(None); }
+        let mut upgraded = None;
         self.change(|rows| {
             if let Some(row) = rows.iter_mut().find(|row| stock(row)) {
+                let from=row.manifest.version.clone();
                 replace_manifest(row, target.clone(), false)?;
+                upgraded=Some((from,target.version.clone()));
             }
             Ok(())
-        }).map(|_| ())
+        })?;
+        Ok(upgraded)
     }
     pub(crate) fn add_bundled(&self,source:&str)->Result<(),String>{
         let manifest=parse(source)?;
@@ -338,6 +361,8 @@ fn replace_manifest(existing:&mut Installed, manifest:Manifest, reload:bool) -> 
 pub fn plugin_install(window: WebviewWindow, source: String, replace_id: Option<String>) -> Result<Vec<Installed>, String> {
     settings(&window)?;
     let manifest = parse(&source)?;
+    let _bundle=crate::bundled_plugins::lock()?;
+    let id=manifest.id.clone();
     if replace_id.as_ref().is_some_and(|id|id!=&manifest.id){return Err("所选文件与当前插件不匹配。".into());}
     let items = window.try_state::<PluginStore>().ok_or("插件正在初始化，请稍后重试")?.change(|rows| {
         if matches!(manifest.page, Page::Messages) && rows.iter().any(|item| matches!(item.manifest.page, Page::Messages) && item.manifest.id != manifest.id) {return Err("只能安装一个消息插件".into());}
@@ -366,6 +391,7 @@ pub fn plugin_install(window: WebviewWindow, source: String, replace_id: Option<
     }
     if !items.iter().any(|item| item.enabled && matches!(item.manifest.page, Page::PhoneTransfer)) { crate::phone_transfer::stop(); }
     let _ = window.emit_to("main", "island-plugins", ());
+    if let Some(root)=crate::data_dir::installed_root(){crate::bundled_plugins::mark_installed(&root,&id)?;}
     let _=window.emit("island-bundles-changed",());
     if let Some(id)=replace_id{let _=window.emit_to("main","island-plugin-reloaded",id);}
     Ok(items)
@@ -615,6 +641,42 @@ mod bundled_tests{
         assert_eq!(rows[0].height_tier,5);
         fs::remove_dir_all(root).unwrap();
     }
+    #[test]
+    fn frozen_traffic_and_builtin_upgrade_preserve_row_settings(){
+        let root=std::env::temp_dir().join(format!("island-stock-{}",crate::phone_random::random().unwrap()));
+        fs::create_dir(&root).unwrap();
+        let store=PluginStore::open(root.join("plugins.json")).unwrap();
+        store.add_bundled(include_str!("../../stock-manifests/afloat-tools.network-traffic-1.1.0.island-plugin")).unwrap();
+        store.add_bundled(include_str!("../../stock-manifests/Island-Rebuild-Pomodoro.island-plugin.json")).unwrap();
+        store.change(|rows|{rows[0].enabled=false;rows[0].height_tier=5;rows[0].width_tier=Some(3);rows[1].roundness=31;Ok(())}).unwrap();
+        assert_eq!(store.upgrade_stock_page(include_str!("../../release-resources/afloat-tools.network-traffic-1.1.1.island-plugin")).unwrap(),Some(("1.1.0".into(),"1.1.1".into())));
+        let target=include_str!("../../stock-manifests/Island-Rebuild-Pomodoro.island-plugin.json").replace("1.0.0","1.0.1");
+        assert_eq!(store.upgrade_stock_page(&target).unwrap(),Some(("1.0.0".into(),"1.0.1".into())));
+        let rows=store.items.lock().unwrap();
+        assert!(!rows[0].enabled);
+        assert_eq!(rows[0].height_tier,5);
+        assert_eq!(rows[0].width_tier,Some(3));
+        assert_eq!(rows[1].roundness,31);
+        drop(rows);
+        fs::remove_dir_all(root).unwrap();
+    }
+    #[test]
+    fn stock_upgrade_preserves_custom_metadata_and_newer_manifests(){
+        let root=std::env::temp_dir().join(format!("island-stock-{}",crate::phone_random::random().unwrap()));
+        fs::create_dir(&root).unwrap();
+        let store=PluginStore::open(root.join("plugins.json")).unwrap();
+        let source=include_str!("../../stock-manifests/Afloat-Link-Collector-1.0.14.island-plugin");
+        let target=include_str!("../../release-resources/Afloat-Link-Collector-1.0.17.island-plugin");
+        store.add_bundled(source).unwrap();
+        store.change(|rows|{rows[0].manifest.description=Some("自定义说明".into());Ok(())}).unwrap();
+        assert_eq!(store.upgrade_stock_page(target).unwrap(),None);
+        assert_eq!(store.items.lock().unwrap()[0].manifest.version,"1.0.14");
+        store.change(|rows|{rows[0].manifest=parse(target)?;Ok(())}).unwrap();
+        assert_eq!(store.upgrade_stock_page(source).unwrap(),None);
+        assert_eq!(store.items.lock().unwrap()[0].manifest.version,"1.0.17");
+        fs::remove_dir_all(root).unwrap();
+    }
+
     #[test]
     fn bundled_entry_does_not_replace_existing_preferences(){
         let root=std::env::temp_dir().join(format!("island-bundle-{}",crate::phone_random::random().unwrap()));

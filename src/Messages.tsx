@@ -1,5 +1,5 @@
 import {MailList,MailToolbar,type MailView} from './Mail';
-import { qqNoticeBaseline, wechatRules, type WechatSignal, type WechatRow } from "./wechatRules";
+import { qqNoticeBaseline, attentionState, parseMessageOptions, noticeRecord, type WechatSignal, type NoticeRecord, type MessageOptions } from "./wechatRules";
 import {reportPluginHealth} from './pluginHealth';
 import {listen} from "@tauri-apps/api/event";
 import {useEffect,useRef,useState} from "react";
@@ -10,14 +10,13 @@ export type MessageSource=typeof sources[number];
 export type MessagePreview={id:string;source:MessageSource;sequence:number;accepted?:boolean};
 export const messageLabels={wechat:"微信",qq:"QQ"};
 const key="island-message-options";
-type Options=Record<MessageSource,boolean>&{wechatPreview:boolean};
-type Item=WechatRow&{time:number;simulated?:boolean;conversation?:string};
+type Item=NoticeRecord&{simulated?:boolean};
 type Snapshot=WechatSignal&{status:string;items:Item[];retry_after_ms?:number};
-export const statuses:Record<string,string>={"preview-off":"消息预览已关闭，仅接收通用提醒。",off:"未开启",checking:"正在检查连接…",connected:"监听正常，等待新通知。",denied:"Windows 已拒绝通知访问，请在系统设置中允许访问。",permission:"尚未授权 Windows 通知访问。",unavailable:"当前无法读取此来源。", "not-running":"微信未运行。","channel-not-ready":"QQ 通知通道未就绪，请检查 QQ 和 Windows 的通知设置。","no-notifications":"监听正常，等待新通知。"};
+export const statuses:Record<string,string>={off:"未开启",checking:"正在检查连接…",connected:"监听正常，等待新通知。",denied:"Windows 已拒绝通知访问，请在系统设置中允许访问。",permission:"尚未授权 Windows 通知访问。",unavailable:"当前无法读取此来源。", "not-running":"微信未运行。","channel-not-ready":"QQ 通知通道未就绪，请检查 QQ 和 Windows 的通知设置。","no-notifications":"监听正常，等待新通知。"};
 
-export function readOptions():Options {
-  try{const value=JSON.parse(localStorage.getItem(key)||"{}");return {wechat:value.wechat===true,qq:value.qq===true,wechatPreview:value.wechatPreview!==false};}
-  catch{return {wechat:false,qq:false,wechatPreview:true};}
+export function readOptions():MessageOptions {
+  try{return parseMessageOptions(localStorage.getItem(key));}
+  catch{return {wechat:false,qq:false};}
 }
 export function MessageSettings({id}:{id:string}){
   const [options,setOptions]=useState(readOptions);
@@ -27,12 +26,12 @@ export function MessageSettings({id}:{id:string}){
   const [previewStatus,setPreviewStatus]=useState("");
   const latest=useRef(0), replyTimeout=useRef(0);
   useEffect(()=>{
-    if(!options.qq || !isTauri())return;
+    if(!(options.qq||options.wechat) || !isTauri())return;
     let live=true;
-    void invoke<Snapshot>("message_snapshot",{id,source:"qq",preview:false})
+    void invoke<Snapshot>("message_snapshot",{id,source:options.qq?"qq":"wechat"})
       .then(result=>{if(live)setPermission(statuses[result.status]);},()=>{if(live)setPermission(statuses.unavailable);});
     return ()=>{live=false;};
-  },[id,options.qq]);
+  },[id,options.qq,options.wechat]);
   useEffect(()=>{
     if(!isTauri())return;
     let active=true;
@@ -65,29 +64,24 @@ export function MessageSettings({id}:{id:string}){
         const value={...options,[source]:event.currentTarget.checked};
         try{localStorage.setItem(key,JSON.stringify(value));setOptions(value);window.dispatchEvent(new Event(key));setError("");}catch{setError("无法保存消息来源设置");}
       }}/></label>)}
-    {options.wechat && <label className="settingsRow">显示微信消息预览
-      <input type="checkbox" className="settingsSwitch" checked={options.wechatPreview} onChange={event=>{
-        const value={...options,wechatPreview:event.currentTarget.checked};
-        try{localStorage.setItem(key,JSON.stringify(value));setOptions(value);window.dispatchEvent(new Event(key));setError("");}catch{setError("无法保存预览设置");}
-      }}/></label>}
-    <small>QQ 需要 Windows 通知访问权限；微信只读取可访问的会话未读状态。</small>
-    {options.qq && <div className="settingsRow"><button disabled={authorizing || !isTauri()} onClick={async()=>{
+    <small>仅显示新消息和提醒时间。微信使用 Windows 系统通知及窗口提醒，QQ 使用 Windows 系统通知。不读取联系人、标题、正文或未读数量。</small>
+    {(options.qq||options.wechat) && <div className="settingsRow"><button disabled={authorizing || !isTauri()} onClick={async()=>{
       setAuthorizing(true);
       try{
         const status=await invoke<string>("message_request_qq",{id});
         if(status==="allowed"){
-          const result=await invoke<Snapshot>("message_snapshot",{id,source:"qq",preview:false});
+          const result=await invoke<Snapshot>("message_snapshot",{id,source:options.qq?"qq":"wechat"});
           setPermission(statuses[result.status]);
         }else setPermission(status==="unavailable"?"当前安装方式无法完成通知授权。":statuses[status]);
       }catch{setPermission("当前无法请求通知权限。");}
       finally{setAuthorizing(false);}
-    }}>授权 QQ 通知</button></div>}
-    {permission&&options.qq&&<p role="status">{permission}</p>}
+    }}>授权 Windows 通知</button></div>}
+    {permission&&(options.qq||options.wechat)&&<p role="status">{permission}</p>}
     {error&&<p role="alert">{error}</p>}
   </div>;
 }
 
-function useSource(id:string|undefined,source:MessageSource,enabled:boolean,preview=true){
+function useSource(id:string|undefined,source:MessageSource,enabled:boolean){
   const [data,setData]=useState<Snapshot>({status:"off",items:[]});
   const [notice,setNotice]=useState(0);
   const clearEpoch=useRef(0);
@@ -97,105 +91,44 @@ function useSource(id:string|undefined,source:MessageSource,enabled:boolean,prev
   useEffect(()=>{
     sourceEpoch.current++;setOpenError("");
     setData(previous=>({status:enabled&&id?"checking":"off",items:previous.items.filter(item=>item.simulated)}));setNotice(0);
-    if(!enabled||!id||!isTauri())return;
+    if(!enabled||!id||!isTauri()){if(source==="qq"&&isTauri())void invoke("message_clear_qq").catch(()=>{});return;}
     let active=true, timer=0;
     const qqNotices=qqNoticeBaseline<Item>();
-    let rows:Item[]|null=null, flash=0, activation=0, pending=0, summaryRunning=false;
-    let genericId:string|undefined, lastFlash=0;
-    type SummaryRequest={signal:Snapshot;epoch:number;entryId?:string;revision:number};
-    let queued: SummaryRequest | undefined;
-    let retryTimer = 0;
-    let revision = 0;
-    let generation = clearEpoch.current;
-
-    function valid(request: SummaryRequest) {
-      return active && request.epoch === clearEpoch.current &&
-        activation <= (request.signal.activated ?? 0);
-    }
-
-    function startSummary() {
-      if (summaryRunning || retryTimer || !queued) return;
-      const request = queued;
-      queued = undefined;
-      if (!valid(request)) return;
-      const {signal, entryId} = request;
-      summaryRunning = true;
-
-      void invoke<Snapshot>("message_snapshot", {id, source, preview:true})
-        .then(result => {
-          if (!valid(request)) return;
-          if (result.retry_after_ms) {
-            queued ??= request;
-            retryTimer = window.setTimeout(() => {
-              retryTimer = 0;
-              startSummary();
-            }, result.retry_after_ms);
-            return;
-          }
-          if (result.status !== "connected") return;
-          if (!entryId) {
-            rows = result.items;
-            return;
-          }
-          if (result.foreground || (result.activated ?? 0) > (signal.activated ?? 0) ||
-              request.revision !== revision || genericId !== entryId) return;
-          const {items} = wechatRules(rows, result.items, signal, 0, activation, 0, Date.now());
-          rows = result.items;
-          if (items.length !== 1) return;
-          const row = items[0];
-          setData(previous => valid(request) && request.revision === revision && genericId === entryId
-            ? {...previous, status:"connected", items:previous.items.map(item =>
-              item.id === entryId ? {...row, id:item.id, time:item.time, conversation:row.id} : item)}
-            : previous);
-        }).catch(() => {}).finally(() => {
-          summaryRunning = false;
-          startSummary();
-        });
-    }
-
-    function summary(signal: Snapshot, epoch: number, entryId?: string) {
-      if (!preview || (!entryId && (summaryRunning || queued))) return;
-      queued = {signal, epoch, entryId, revision: ++revision};
-      startSummary();
-    }
-
+    let attention={flash:0,activation:0,lastRecord:0};
+    let firstPoll=true;
     async function poll(){
       const epoch=clearEpoch.current;
-      if (generation !== epoch) {
-        generation = epoch;
-        queued = undefined;
-        genericId = undefined;
-        lastFlash = 0;
-        rows = null;
-        clearTimeout(retryTimer);
-        retryTimer = 0;
-      }
       let result:Snapshot;
-      try{result=await invoke<Snapshot>("message_snapshot",{id,source,preview:false});}
+      try{result=await invoke<Snapshot>("message_snapshot",{id,source});}
       catch{result={status:"unavailable",items:[]};}
       if(!active)return;
       reportPluginHealth(id+':'+source,result.status);
       if(source==="wechat"){
-        const stamp=result.flash??0, now=Date.now();
-        activation=Math.max(activation,result.activated??0);
-        if(result.foreground || activation>flash){pending=0;setNotice(0);}
-        if(stamp>flash && stamp>activation && !result.foreground && now-stamp<=6500 && epoch===clearEpoch.current){
-          if(!lastFlash || stamp-lastFlash>=4500){
-            genericId="attention:"+stamp;
-            const entry={id:genericId,title:"微信有新提醒",body:"",unread:0,time:now};
-            setData(previous=>({...previous,items:[entry,...previous.items].slice(0,20)}));
-            pending=now;setNotice(pending);
-          }
-          if(genericId)summary(result,epoch,genericId);
-          lastFlash=stamp;
+        const now=Date.now();
+        const priorRecord=attention.lastRecord;
+        const next=attentionState(firstPoll?{...attention,flash:result.flash??0}:attention,result,now);
+        firstPoll=false;
+        attention=next.state;
+        if(next.acknowledged)setNotice(0);
+        const fresh=qqNotices(result.status,result.items);
+        if(result.status==="denied"||result.status==="permission"){
+          setData(previous=>({...previous,items:previous.items.filter(item=>item.simulated||item.id.startsWith("attention:"))}));
         }
-        flash=Math.max(flash,stamp);
-        if(!genericId && preview && rows===null && result.status==="preview-off")summary(result,epoch);
+        if(fresh.length && !next.acknowledged && epoch===clearEpoch.current){
+          const entries=fresh.map(item=>noticeRecord(item,now)).reverse();
+          setData(previous=>({...previous,items:[...entries,...previous.items.filter(item=>!item.id.startsWith("attention:")||Math.abs(item.time-now)>6500)].slice(0,20)}));
+          attention={...attention,lastRecord:now};
+          if(!priorRecord||now-priorRecord>6500)setNotice(now);
+        }else if(next.record && epoch===clearEpoch.current){
+          const entry:Item={id:"attention:"+attention.flash,time:now};
+          setData(previous=>({...previous,items:[entry,...previous.items].slice(0,20)}));
+          setNotice(now);
+        }
       }else if(result.status==="connected" || result.status==="no-notifications" || result.status==="channel-not-ready"){
         const fresh=qqNotices(result.status,result.items);
         if(fresh.length && epoch===clearEpoch.current){
           const time=Date.now();
-          const entries=fresh.map(item=>({...item,time:item.time||time})).reverse();
+          const entries=fresh.map(item=>noticeRecord(item,time)).reverse();
           setData(previous=>({...previous,items:[...entries,...previous.items].slice(0,20)}));
           setNotice(time);
         }
@@ -203,22 +136,22 @@ function useSource(id:string|undefined,source:MessageSource,enabled:boolean,prev
         qqNotices(result.status,result.items);
         setData(previous=>({...previous,items:previous.items.filter(item=>item.simulated)}));setNotice(0);
       }
-      setData(previous=>({...previous,status:source==="wechat"&&preview&&result.status==="preview-off"?"connected":result.status}));
-      timer=window.setTimeout(poll,source==="wechat"?700:2000);
+      setData(previous=>({...previous,status:result.status}));
+      timer=window.setTimeout(poll,source==="wechat"?1500:2000);
     }
     void poll();
-    return ()=>{active=false;sourceEpoch.current++;clearTimeout(timer);clearTimeout(retryTimer);};
-  },[id,source,enabled,preview]);
+    return ()=>{active=false;sourceEpoch.current++;clearTimeout(timer);if(source==="qq")void invoke("message_clear_qq").catch(()=>{});};
+  },[id,source,enabled]);
   return {data,notice,openError,
-    open:(conversation?:string)=>{
+    open:()=>{
       const epoch=sourceEpoch.current;
       setOpenError("");
-      void invoke("message_open",{id,source,conversation:conversation?.startsWith("session_item_")?conversation:null})
+      void invoke("message_open",{id,source})
         .catch(error=>{if(sourceEpoch.current===epoch)setOpenError(String(error));});
     },
     clear:()=>{clearEpoch.current++;setNotice(0);setData(previous=>({...previous,items:[]}));},
     recordSimulation:(sequence:number)=>{
-      const item:Item={id:"simulation:"+sequence,title:source==="wechat"?"小林":"小陈",body:source==="wechat"?"文件收到了，我晚点看。":"今晚有空的话，记得来群里看看。",time:Date.now(),unread:0,simulated:true};
+      const item:Item={id:"simulation:"+sequence,time:Date.now(),simulated:true};
       setData(previous=>({...previous,items:[item,...previous.items].slice(0,20)}));
     },
   };
@@ -226,6 +159,13 @@ function useSource(id:string|undefined,source:MessageSource,enabled:boolean,prev
 export function useMessages(id:string|undefined){
   const [options,setOptions]=useState(readOptions);
   useEffect(()=>{
+    try {
+      const stored=localStorage.getItem(key);
+      if(stored!==null){
+        const persisted=JSON.stringify(parseMessageOptions(stored));
+        if(stored!==persisted)localStorage.setItem(key,persisted);
+      }
+    }catch{/* Legacy preview preferences are ignored even when storage is unavailable. */}
     const update=(event:StorageEvent)=>{if(event.key===key||event.key===null)setOptions(readOptions());};
     window.addEventListener("storage",update);
     return ()=>window.removeEventListener("storage",update);
@@ -235,7 +175,7 @@ export function useMessages(id:string|undefined){
     void invoke("wechat_signals",{enabled:true}).catch(()=>{});
     return ()=>{void invoke("wechat_signals",{enabled:false}).catch(()=>{});};
   },[id,options.wechat]);
-  const wechat=useSource(id,"wechat",options.wechat,options.wechatPreview);
+  const wechat=useSource(id,"wechat",options.wechat);
   const qq=useSource(id,"qq",options.qq);
   return {wechat,qq};
 }
@@ -247,7 +187,7 @@ export function MessagesPanel({messages,initial,chat,mail}:{messages:ReturnType<
   const status=current?.data.status??"off", items=current?.data.items??[];
   const connected=status==="connected";
   const statusText=connected?"暂无消息":source==="wechat"&&status==="unavailable"
-    ?"无法读取微信会话列表，请确认客户端已打开且公开辅助功能。"
+    ?"系统通知不可用，仍可接收有效的微信窗口闪烁提醒。"
     :source==="qq"&&status==="unavailable"?"当前 Windows 安装方式无法访问通知监听。":statuses[status];
   return <section className="messagePlugin" aria-label="消息">
     <div className="toolbar todoTabs"><div className="todoTools" role="group" aria-label="消息来源">{tabs.map(value=><button key={value} type="button" aria-pressed={value===source} onClick={()=>setSource(value)}>{value==="mail"?"邮箱":messageLabels[value]}</button>)}</div>{source==="mail"&&mail?<MailToolbar mail={mail}/>:<button className="messageClear" type="button" disabled={!items.length} onClick={current?.clear}>清空</button>}</div>
@@ -255,8 +195,7 @@ export function MessagesPanel({messages,initial,chat,mail}:{messages:ReturnType<
       {(!items.length || !connected) && <p className="messageConnection" role="status">{statusText}</p>}
       {current?.openError&&<p className="messageConnection" role="alert">{current.openError}</p>}
       {items.map((item,i)=><article key={item.id+":"+item.time+":"+i}>
-        <div className="messageEntryHeading"><button type="button" disabled={item.simulated} onClick={()=>current?.open(item.conversation ?? item.id)}><strong title={item.title}>{item.title}</strong></button>{item.simulated&&<small>模拟</small>}</div><time>{new Date(item.time).toLocaleTimeString([], {hour:"2-digit",minute:"2-digit"})}</time>
-        {item.body ? <p className="messageEntryPreview" title={item.body}>{item.body}</p> : item.unread>0 && <p className="messageEntryPreview">{item.unread} 条未读</p>}
+        <div className="messageEntryHeading"><button type="button" disabled={item.simulated} onClick={current?.open}><strong>{source==="wechat"?"微信有新消息":"QQ 有新消息"}</strong></button>{item.simulated&&<small>模拟</small>}</div><time>{new Date(item.time).toLocaleTimeString([], {hour:"2-digit",minute:"2-digit"})}</time>
       </article>)}
     </div>}
   </section>;

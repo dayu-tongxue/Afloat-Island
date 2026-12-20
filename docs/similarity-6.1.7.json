@@ -1,0 +1,97 @@
+{
+  "files": 129,
+  "results": [
+    {
+      "upstream": "fly-island-main",
+      "files": 680,
+      "matches": [
+        {
+          "file": "src-tauri\\src\\media_timeline.rs",
+          "upstream": "fly-island-main\\src-tauri\\src\\media_control\\timeline.rs",
+          "c": 1223
+        },
+        {
+          "file": "src-tauri\\src\\shelf_icon.rs",
+          "upstream": "fly-island-main\\src-tauri\\src\\win32\\icon.rs",
+          "c": 573
+        },
+        {
+          "file": "src\\MusicProgress.tsx",
+          "upstream": "fly-island-main\\src\\features\\media\\MusicProgress.tsx",
+          "c": 549
+        },
+        {
+          "file": "src\\MusicProgress.css",
+          "upstream": "fly-island-main\\src\\features\\media\\MusicProgress.css",
+          "c": 380
+        },
+        {
+          "file": "src\\musicPositionAnchor.ts",
+          "upstream": "fly-island-main\\src\\features\\media\\positionAnchor.ts",
+          "c": 207
+        },
+        {
+          "file": "src\\musicTrackTime.ts",
+          "upstream": "fly-island-main\\src\\features\\media\\trackTime.ts",
+          "c": 53
+        },
+        {
+          "file": "plugins\\island.phone-transfer\\desktop.html",
+          "upstream": "fly-island-main\\src\\features\\media\\MusicPlayerPanel.css",
+          "c": 15
+        },
+        {
+          "file": "src-tauri\\src\\library.rs",
+          "upstream": "fly-island-main\\src-tauri\\src\\media_plugins\\tests.rs",
+          "c": 6
+        },
+        {
+          "file": "src\\outline.ts",
+          "upstream": "fly-island-main\\src\\features\\appearance\\floatingOutline.ts",
+          "c": 5
+        }
+      ]
+    },
+    {
+      "upstream": "Daozai-Copyright-Review",
+      "files": 221,
+      "matches": [
+        {
+          "file": "plugins\\island.phone-transfer\\desktop.html",
+          "upstream": "Daozai-Copyright-Review\\src\\calendar.rs",
+          "c": 15
+        },
+        {
+          "file": "src-tauri\\src\\library.rs",
+          "upstream": "Daozai-Copyright-Review\\src\\smtc.rs",
+          "c": 7
+        },
+        {
+          "file": "src-tauri\\src\\library.rs",
+          "upstream": "Daozai-Copyright-Review\\src\\doubao_quota_tests.rs",
+          "c": 5
+        },
+        {
+          "file": "src-tauri\\src\\diagnostics.rs",
+          "upstream": "Daozai-Copyright-Review\\src\\api_quota.rs",
+          "c": 4
+        },
+        {
+          "file": "src-tauri\\src\\phone_package.rs",
+          "upstream": "Daozai-Copyright-Review\\src\\api_quota.rs",
+          "c": 4
+        },
+        {
+          "file": "src-tauri\\src\\translation_plugin.rs",
+          "upstream": "Daozai-Copyright-Review\\src\\api_quota.rs",
+          "c": 4
+        },
+        {
+          "file": "src-tauri\\src\\library.rs",
+          "upstream": "Daozai-Copyright-Review\\src\\icons.rs",
+          "c": 3
+        }
+      ]
+    }
+  ]
+}

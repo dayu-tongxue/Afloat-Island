@@ -1,6 +1,6 @@
 {
   "name": "island-rebuild",
-  "version": "6.1.6",
+  "version": "6.1.25",
   "private": true,
   "license": "GPL-3.0-only",
   "type": "module",
@@ -24,3 +24,5 @@
     "vite": "7.3.7"
   }
 }
+
+

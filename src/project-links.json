@@ -1,4 +1,7 @@
 {
-  "homepage": "",
-  "feedback": ""
+  "homepage": "https://github.com/dayu-tongxue/Afloat-Island",
+  "feedback": "https://github.com/dayu-tongxue/Afloat-Island/issues",
+  "releases": "https://github.com/dayu-tongxue/Afloat-Island/releases",
+  "community": "https://github.com/dayu-tongxue/Afloat-Island/blob/main/docs/community.md",
+  "communityQr": "https://raw.githubusercontent.com/dayu-tongxue/Afloat-Island/main/docs/community-qr.png"
 }

@@ -1,6 +1,5 @@
 import { useCover, musicTrackKey, type useMedia } from "./media";
 import { MusicProgress } from "./MusicProgress";
-import {progressState} from "./musicProgressState";
 import {PlaybackIcon} from "./PlaybackIcon";
 import { formatTime } from "./tasks";
 
@@ -19,7 +18,7 @@ export function MusicPanel({player,roundness=50}: {player:ReturnType<typeof useM
       <span className="musicRecord" aria-hidden="true">{cover && <img src={cover} alt=""/>}</span>
       <div><strong title={media?.title || "暂无播放"}>{media?.title || "暂无播放"}</strong>{artist && <small className="playerArtist" title={artist}>{artist}</small>}</div>
     </div>
-    {media && duration!==null && duration>0 ? <MusicProgress key={musicTrackKey(media)} mediaState={progressState(media)}
+    {media && duration!==null && duration>0 ? <MusicProgress key={musicTrackKey(media)} media={media}
       durationMs={duration*1000} onSeek={milliseconds=>void control("seek",milliseconds/1000)}/> :
     <div className="playerTimeline">
       <small>{time(position)}</small>

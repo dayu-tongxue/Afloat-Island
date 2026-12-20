@@ -1,0 +1,86 @@
+{
+  "version": "6.1.16",
+  "date": "2026-12-20",
+  "method": "Incremental exact lexical tokens, 40 contiguous, changed sources vs 6.1.11; whitespace ignored, comments and strings included; token offsets zero-based",
+  "changed": [
+    "src\\AboutSettings.tsx",
+    "src\\main.tsx",
+    "src\\media.ts",
+    "src\\musicPositionAnchor.ts",
+    "src\\MusicProgress.css",
+    "src\\MusicProgress.tsx",
+    "src\\musicProgressState.ts",
+    "src\\MusicSettings.tsx",
+    "src\\musicTrackTime.ts",
+    "src\\musicWake.ts",
+    "src\\style.css",
+    "src\\ToolPanels.tsx",
+    "src-tauri\\src\\media.rs",
+    "src-tauri\\src\\media_timeline.rs",
+    "src-tauri\\src\\qq_audio.rs"
+  ],
+  "results": [
+    {
+      "source": "af6111-upstream-fly309",
+      "files": 789,
+      "matches": [
+        {
+          "project": "src-tauri\\src\\media.rs",
+          "upstream": "src-tauri\\src\\media_control\\session.rs",
+          "projectToken": 6249,
+          "upstreamToken": 3604,
+          "tokens": 41
+        }
+      ]
+    },
+    {
+      "source": "af6111-upstream-fly327",
+      "files": 1015,
+      "matches": [
+        {
+          "project": "src-tauri\\src\\media.rs",
+          "upstream": "src-tauri\\src\\media_control\\session.rs",
+          "projectToken": 6249,
+          "upstreamToken": 3788,
+          "tokens": 41
+        }
+      ]
+    },
+    {
+      "source": "af6111-upstream-fly350",
+      "files": 1617,
+      "matches": [
+        {
+          "project": "src-tauri\\src\\media.rs",
+          "upstream": "src-tauri\\src\\media_control\\session.rs",
+          "projectToken": 6249,
+          "upstreamToken": 3928,
+          "tokens": 41
+        }
+      ]
+    },
+    {
+      "source": "Daozai-Copyright-Review",
+      "files": 222,
+      "matches": []
+    },
+    {
+      "source": "af6111-upstream-atrium",
+      "files": 318,
+      "matches": []
+    },
+    {
+      "source": "fly-island-main",
+      "files": 806,
+      "matches": [
+        {
+          "project": "src-tauri\\src\\media.rs",
+          "upstream": "src-tauri\\src\\media_control\\session.rs",
+          "projectToken": 6249,
+          "upstreamToken": 3604,
+          "tokens": 41
+        }
+      ]
+    }
+  ]
+}

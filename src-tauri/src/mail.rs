@@ -23,14 +23,31 @@ pub struct Account {
     #[serde(default)]
     paused: bool,
 }
+// DNS labels follow ASCII LDH syntax, with a 63-byte label and 253-byte name limit.
+fn valid_mail_domain(value: &str) -> bool {
+    if value.len() > 253 || !value.contains('.') {
+        return false;
+    }
+    for label in value.split('.') {
+        let bytes = label.as_bytes();
+        if !(1..=63).contains(&bytes.len()) {
+            return false;
+        }
+        if !bytes[0].is_ascii_alphanumeric() || !bytes[bytes.len() - 1].is_ascii_alphanumeric() {
+            return false;
+        }
+        if bytes.iter().any(|byte| !byte.is_ascii_alphanumeric() && *byte != b'-') {
+            return false;
+        }
+    }
+    true
+}
+
 impl Account {
     fn validate(mut self) -> Result<Self, String> {
         self.email = self.email.trim().to_owned();
         self.host = self.host.trim().to_ascii_lowercase();
-        let domain = |s: &str| s.len() <= 253 && s.contains('.') && s.split('.').all(|label| {
-            !label.is_empty() && label.len() <= 63 && !label.starts_with('-') &&
-            !label.ends_with('-') && label.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'-')
-        });
+        let domain = valid_mail_domain;
         if !self.email.split_once('@').is_some_and(|(local, host)| !local.is_empty() &&
             local.len() <= 64 && local.bytes().all(|b| b.is_ascii_alphanumeric() || b"._+-".contains(&b)) &&
             domain(host)) {
@@ -197,10 +214,13 @@ fn credential(email: &str) -> Result<Entry, String> {
     Entry::new("Island Rebuild IMAP", email).map_err(|_| "无法访问 Windows 凭据管理器。".into())
 }
 fn delete_secret(email: &str) -> Result<(), String> {
-    match credential(email)?.delete_credential() {
-        Ok(()) | Err(keyring_core::Error::NoEntry) => Ok(()),
-        Err(_) => Err("无法删除 Windows 邮箱凭据。".into()),
+    let entry = credential(email)?;
+    if let Err(error) = entry.delete_credential() {
+        if !matches!(error, keyring_core::Error::NoEntry) {
+            return Err("无法删除 Windows 邮箱凭据。".into());
+        }
     }
+    Ok(())
 }
 fn connect(account: &Account, secret: &str, register: impl FnOnce(&TcpStream) -> Result<(), String>)
     -> Result<imap::Session<native_tls::TlsStream<TcpStream>>, String> {
@@ -479,6 +499,17 @@ mod tests {
     }
 
     #[test]
+    fn domain_validation_preserves_ascii_label_rules() {
+        assert!(valid_mail_domain("imap.qq.com"));
+        assert!(valid_mail_domain("1-mail.example.com"));
+        for invalid in ["localhost", ".example.com", "example..com", "-a.example.com",
+                        "a-.example.com", "a_.example.com", "a.例子.com"] {
+            assert!(!valid_mail_domain(invalid), "{invalid}");
+        }
+        assert!(!valid_mail_domain(&format!("{}.example.com", "a".repeat(64))));
+    }
+
+    #[test]
     fn rejects_non_https_and_credential_bearing_browser_targets() {
         let mut account = Account { email: "test@example.com".into(), host: "imap.example.com".into(),
             port: 993, web: Some("https://mail.example.com".into()), paused: false };
@@ -488,4 +519,13 @@ mod tests {
             assert!(account.clone().validate().is_err());
         }
     }
+}
+
+#[tauri::command]
+pub async fn mail_cleanup(window: WebviewWindow, retry: bool) -> Result<usize,String> {
+    if window.label() != "settings" { return Err("仅设置窗口可清理凭据。".into()); }
+    tauri::async_runtime::spawn_blocking(move || {
+        let store = window.try_state::<MailStore>().ok_or("邮箱数据不可用。")?;
+        if retry { store.retry_cleanup() } else { Ok(store.pending_cleanup()) }
+    }).await.map_err(|e| e.to_string())?
 }

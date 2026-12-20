@@ -8,7 +8,7 @@ type Session={url:string;state:"waiting"|"confirm"|"connected"|"expired";peer:st
 type FileItem={id:number;name:string;path:string;is_dir:boolean|null;status:string;size_bytes:number|null};
 type Picked={id:string;name:string;path:string;size:number};
 type Adapter={ip:string;name:string};
-type PairingDetails={adapters?:Adapter[];adapter_name?:string;pairing_seconds?:number;pending_receipts?:number};
+type PairingDetails={adapters?:Adapter[];adapter_name?:string;pairing_seconds?:number;session_seconds?:number;pending_receipts?:number};
 
 function bytes(value:number){
   if(value>=1048576)return (value/1048576).toFixed(1)+" MB";
@@ -118,11 +118,11 @@ export function PhoneTransfer({initialIds,active,picking,request=invoke}:{initia
           </details>}
         </div>
       </div>}
-      {paired&&<p role="status">已连接 {session.peer} · 已传 {session.incoming.completed+session.outgoing.completed} 项</p>}
+      {paired&&<p role="status">已连接 {session.peer} · 已传 {session.incoming.completed+session.outgoing.completed} 项{session.session_seconds!==undefined&&<> · 剩余 {Math.ceil(session.session_seconds/60)} 分钟</>}</p>}
       {error&&<p role="alert">{error}</p>}
       {pendingReceipts>0&&<p role="status">文件已保存，等待加入文件中转（{pendingReceipts} 项）。</p>}
       {session?.state==="expired"&&<p role="status">会话已过期，请重新开始。</p>}
-      {!live&&<p>请连接同一可信 Wi-Fi。局域网传输使用 HTTP。</p>}
+      <p>仅在可信 Wi-Fi 使用。HTTP 传输未加密。二维码 3 分钟有效，会话从生成起最多 60 分钟。</p>
       {paired&&<section className="phoneDirection">
         <strong>发送到手机</strong>
         <div className="toolActions phoneFileSources">

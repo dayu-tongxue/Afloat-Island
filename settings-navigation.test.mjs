@@ -1,4 +1,4 @@
-import { moveNavigation, orderNavigation, pluginNavigationId } from "./src/navigationOrder.ts";
+import { moveNavigation, orderNavigation, pluginNavigationId, resolveNavigationPage } from "./src/navigationOrder.ts";
 import assert from "node:assert/strict";
 import test from "node:test";
 import { sanitize, visiblePages } from "./src/settings.ts";
@@ -62,4 +62,48 @@ test("panel tiers set defaults while saved overrides survive tier changes and re
   const saved=sanitize(JSON.parse(JSON.stringify({...legacy,agentRoundness:22,agentHeightTier:2})));
   assert.equal(pageRoundness(saved,"agent"),22);
   assert.equal(pageRoundness(sanitize({...saved,customPanelRoundness:[]}),"agent"),30);
+});
+
+test("panel memory follows navigation order only on first open or invalidation",()=>{
+  const entries=[{id:"plugin:traffic",page:"plugin:traffic"},{id:"music",page:"music"},{id:"todo",page:"todo"}];
+  assert.equal(resolveNavigationPage(entries,null,"todo"),"plugin:traffic");
+  assert.equal(resolveNavigationPage(entries,"music","todo"),"music");
+  assert.equal(resolveNavigationPage(entries.slice(0,1),"music","todo"),"plugin:traffic");
+  assert.equal(resolveNavigationPage(orderNavigation(entries,["todo","music"]),null,"todo"),"todo");
+  assert.equal(resolveNavigationPage([],"music","todo"),"todo");
+});
+
+
+test("legacy icon preference is ignored without changing navigation",()=>{
+  const order=["plugin:island.quick-notes","music","todo"];
+  const hidden=["plugin:island.phone-transfer"];
+  const saved=sanitize({navigationIconStyle:"classic",navigationOrder:order,hiddenPluginNavigation:hidden,navigationMask:3});
+  assert.deepEqual(saved.navigationOrder,order);
+  assert.deepEqual(saved.hiddenPluginNavigation,hidden);
+  assert.equal(saved.navigationMask,3);
+  assert.equal("navigationIconStyle" in saved,false);
+});
+
+test("pointer sorting uses row halves and rejects outside or clipped rows",async()=>{
+  const {navigationDropTarget}=await import("./src/navigationOrder.ts");
+  const bounds={left:10,right:300,top:40,bottom:140};
+  const rows=[{id:"todo",top:0,bottom:50},{id:"music",top:50,bottom:100},{id:"plugin:notes",top:100,bottom:150}];
+  assert.deepEqual(navigationDropTarget("todo",20,60,bounds,rows),{id:"music",after:false});
+  assert.deepEqual(navigationDropTarget("todo",20,130,bounds,rows),{id:"plugin:notes",after:true});
+  assert.equal(navigationDropTarget("todo",20,45,bounds,rows),null);
+  assert.equal(navigationDropTarget("todo",305,70,bounds,rows),null);
+  assert.equal(navigationDropTarget("todo",20,145,bounds,rows),null);
+  assert.equal(navigationDropTarget("todo",20,20,bounds,rows),null);
+});
+
+test("AI navigation remains visible without enabled providers, unless manually hidden",()=>{
+  const disabled={codexEnabled:0,claudeEnabled:0,workbuddyEnabled:0};
+  const visible=sanitize({...disabled,navigationOrder:["agent","todo"]});
+  assert.equal(visiblePages(visible)[0][0],"agent");
+  assert.ok(visiblePages(sanitize(JSON.parse(JSON.stringify(visible)))).some(([id])=>id==="agent"));
+  assert.deepEqual(visiblePages(sanitize({...disabled,navigationMask:16})).map(([id])=>id),["agent"]);
+  assert.ok(visiblePages(sanitize({...disabled,claudeEnabled:1})).some(([id])=>id==="agent"));
+  const hidden=sanitize({...disabled,navigationMask:111});
+  assert.ok(!visiblePages(hidden).some(([id])=>id==="agent"));
+  assert.ok(!visiblePages(sanitize({...hidden,workbuddyEnabled:1})).some(([id])=>id==="agent"));
 });

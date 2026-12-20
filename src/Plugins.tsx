@@ -73,7 +73,7 @@ function PluginCardInfo({manifest}:{manifest:Manifest}) {
 }
 
 type NativePreview={id:"island.phone-transfer"|"island.translation";version:string;name:string;author:string;capability:string;notice:string};
-type BundleIssue={id:string;name:string;state:"missing"|"failed"|"removed";error?:string};
+type BundleIssue={id:string;name:string;state:"missing"|"failed"|"removed"|"updated";error?:string};
 type ReloadTarget={id:string;version:string;native?:boolean};
 
 export function PluginSettings({items,setItems,error,headerActions}:ReturnType<typeof usePlugins>&{headerActions?:HTMLElement|null}) {
@@ -186,12 +186,13 @@ export function PluginSettings({items,setItems,error,headerActions}:ReturnType<t
     <div className="pluginInstalledScroll">
     <h2>已安装</h2>
     {bundleError&&<p role="alert">无法读取随附插件：{bundleError}</p>}
-    {bundles.some(item=>item.state!=="removed")&&<section className="settingsGroup"><h2>补装随附插件</h2>
-      {bundles.filter(item=>item.state!=="removed").map(item=><div key={item.id} className="settingsCard pluginTile">
+    {bundles.some(item=>item.state==="updated")&&<section className="settingsGroup"><h2>随附插件已自动升级</h2>{bundles.filter(item=>item.state==="updated").map(item=><p key={item.id} role="status">{item.name} · {item.error}</p>)}</section>}
+    {bundles.some(item=>item.state!=="removed"&&item.state!=="updated")&&<section className="settingsGroup"><h2>随附插件安装与升级</h2>
+      {bundles.filter(item=>item.state!=="removed"&&item.state!=="updated").map(item=><div key={item.id} className="settingsCard pluginTile">
         <h3>{item.name}</h3><p>{item.error || "尚未安装或功能包缺失。"}</p>
         <div className="pluginActions"><button disabled={busy} onClick={async()=>{
           setBusy(true);setMessage("");
-          try{await invoke("bundled_restore",{id:item.id});}
+          try{await invoke("bundled_restore",{id:item.id});setMessage("随附插件检查完成。");}
           catch(error){setMessage(String(error));}finally{setBusy(false);}
         }}>{item.state==="failed"?"重试":"补装"}</button></div>
       </div>)}

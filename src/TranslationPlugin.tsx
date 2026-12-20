@@ -26,7 +26,8 @@ export function useTranslationConsent(){
       window.removeEventListener("focus",refresh);
     };
   },[]);
-  function update(value:boolean){
+  async function update(value:boolean){
+    if(isTauri())await command(value?"consent-grant":"consent-revoke");
     if(value)localStorage.setItem(consentKey,"yes");
     else localStorage.removeItem(consentKey);
     setConsent(value);
@@ -72,13 +73,14 @@ export function TranslationPluginSettings({onReload,reloadBusy}:{onReload?:(vers
   const [model,setModel]=useState(readModel);
   const [busy,setBusy]=useState(false);
   const [feedback,setFeedback]=useState("");
+  const [confirmRemove,setConfirmRemove]=useState(false);
   async function act(action:string,extra:Record<string,unknown>={}){
     if(busy)return;
     setBusy(true);setFeedback("");
     try{
       await command(action,extra);
       if(action.startsWith("key-")){setSecret("");await readKey();}
-      else await refresh();
+      else {if(action==="uninstall"){await authorization.update(false);setConfirmRemove(false);}await refresh();}
       setFeedback("已保存。");
     }catch(e){setFeedback(String(e));}
     finally{setBusy(false);}
@@ -93,7 +95,8 @@ export function TranslationPluginSettings({onReload,reloadBusy}:{onReload?:(vers
     <div className="pluginActions">
       <button disabled={busy} onClick={()=>void act(status.enabled?"disable":"enable")}>{status.enabled?"停用":"启用"}</button>
       {onReload&&<button disabled={busy||reloadBusy} onClick={()=>onReload(status.version??"")}>重新加载</button>}
-      <button disabled={busy} onClick={()=>void act("uninstall")}>卸载</button>
+      <button disabled={busy} onClick={()=>setConfirmRemove(true)}>卸载</button>
+      {confirmRemove&&<div role="group" aria-label="卸载确认"><p>是否同时清除 Windows 凭据管理器中的 API Key？</p><button disabled={busy} onClick={()=>setConfirmRemove(false)}>取消</button><button disabled={busy} onClick={()=>void act("uninstall",{value:"keep-key"})}>保留密钥并卸载</button><button disabled={busy} onClick={()=>void act("uninstall",{value:"clear-key"})}>清除密钥并卸载</button></div>}
     </div>
     <details className="pluginDetails" onToggle={e=>{if(e.currentTarget.open)void readKey();}}><summary>更多设置</summary><div className="pluginDetailsBody">
       <label className="settingsRow">模型<input maxLength={128} value={model} placeholder={status.presentation?.defaultModel??"deepseek-flash"} onChange={e=>setModel(e.currentTarget.value)} onBlur={()=>localStorage.setItem(modelKey,model.trim())}/></label>
@@ -102,7 +105,7 @@ export function TranslationPluginSettings({onReload,reloadBusy}:{onReload?:(vers
         <button disabled={busy||!secret.trim()} onClick={()=>void act("key-save",{value:secret})}>保存密钥</button>
         <button disabled={busy||keyStatus==="missing"} onClick={()=>void act("key-clear")}>清除密钥</button>
       </div></div>
-      <div className="settingsRow"><small>{authorization.consent?"已授权发送原文至 DeepSeek":"尚未授权发送原文"}</small><button type="button" disabled={!authorization.consent} onClick={()=>{try{authorization.update(false);setFeedback("已撤销翻译授权。");}catch(e){setFeedback(String(e));}}}>撤销授权</button></div>
+      <div className="settingsRow"><small>{authorization.consent?"已授权发送原文至 DeepSeek":"尚未授权发送原文"}</small><button type="button" disabled={!authorization.consent} onClick={async()=>{try{await authorization.update(false);setFeedback("已撤销翻译授权。已发送的请求无法撤回。");}catch(e){setFeedback(String(e));}}}>撤销授权</button></div>
       {keyStatus==="unknown"&&<p role="status">正在读取密钥状态…</p>}
       {keyStatus==="error"&&<div><p role="alert">无法读取密钥状态。</p><button type="button" onClick={()=>void readKey()}>重试</button></div>}
     </div></details>
@@ -124,8 +127,8 @@ export function TranslationPluginPage({presentation}:{presentation?:Presentation
     if(Array.from(text).length>5000){setMessage("单次最多翻译 5,000 个字符。");return;}
     pending.current=true;setBusy(true);setMessage("");setOutput("");
     const request=++revision.current;
-    try{const result=await command<string>("translate",{value:text,direction,model:readModel()});if(request===revision.current)setOutput(result);}
-    catch(e){if(request===revision.current)setMessage(String(e));}
+    try{const result=await command<string>("translate",{value:text,direction,model:readModel()});if(request===revision.current&&localStorage.getItem(consentKey)==="yes")setOutput(result);}
+    catch(e){if(request===revision.current&&localStorage.getItem(consentKey)==="yes")setMessage(String(e));}
     finally{pending.current=false;setBusy(false);}
   }
   return <>
@@ -136,7 +139,7 @@ export function TranslationPluginPage({presentation}:{presentation?:Presentation
     </div>
     {!consent ? <section className="translationConsent" aria-label="翻译授权">
       <p>翻译内容将发送至 DeepSeek，并消耗你的账号额度</p>
-      <button type="button" onClick={()=>{try{update(true);}catch{setMessage("无法保存授权，请重试。");}}}>同意并启用</button>
+      <button type="button" onClick={async()=>{try{await update(true);}catch{setMessage("无法保存授权，请重试。");}}}>同意并启用</button>
       {message&&<p role="alert">{message}</p>}
     </section> : <>
     <div className="translationContent">

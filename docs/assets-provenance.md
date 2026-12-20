@@ -15,3 +15,11 @@
 重新生成命令（Windows PowerShell 5.1）：`powershell -NoProfile -File scripts/generate-original-icons.ps1`，然后 `node scripts/update-plugin-icons.mjs`。生成脚本和坐标作为素材可修改源码一并交付。
 
 历史源文件及原始创作提交未全部可追溯，重绘位图是本次整改采用的处理方式。用户现有第三方自装插件及其图标由用户原设置保留。
+
+## 2026-12-20 导航图标来源补充
+
+开发者说明导航图标由本人使用 AI 生成。此为本人来源声明，现有 SVG 及图形实现作为可编辑源码保留。AI 生成服务具体名称、生成时的授权条款及原始生成记录未提供，尚无独立核验证据。
+
+## 6.1.18 导航图标来源
+
+据开发者声明，dayu-tongxue 使用 AI 生成导航图标并进行适配，现行 SVG 实现见 src/MacNavigationGlyph.tsx。macOS 仅描述视觉风格，项目与 Apple 无官方关联。生成工具、原始记录和适用条款尚待核实。经典导航图标已移除，历史记录保留。自定义插件图标由插件作者提供。微信、QQ、网易云音乐和 QQ 音乐的接入许可单独见 docs/service-permission-review-6.1.16.md。

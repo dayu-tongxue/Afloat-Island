@@ -1,9 +1,10 @@
-use std::{fs,io::{BufRead,BufReader,Read,Write},os::windows::process::CommandExt,path::{Path,PathBuf},process::{Command,Stdio},sync::{Mutex,mpsc},time::Duration};
+use std::{fs,io::{BufRead,BufReader,Read,Write},os::windows::process::CommandExt,path::{Path,PathBuf},process::{Command,Stdio},sync::{Mutex,mpsc,atomic::{AtomicU64,Ordering}},time::Duration};
 use serde_json::{Value,json};
 use tauri::{Emitter,WebviewWindow};
 const ID:&str="island.translation";
 static CHANGE:Mutex<()>=Mutex::new(());
 static BUSY:Mutex<()>=Mutex::new(());
+static PRIVACY_REVISION:AtomicU64=AtomicU64::new(0);
 
 fn active(root:&Path)->PathBuf{root.join("translation-plugin.island-plugin")}
 pub(crate) fn package(root:&Path)->Result<Option<crate::phone_package::VerifiedPackage>,String>{
@@ -17,6 +18,17 @@ fn credential()->Result<keyring_core::Entry,String>{
     });
     INIT.as_ref().map_err(|_|"无法访问 Windows 凭据管理器。")?;
     keyring_core::Entry::new("Island Rebuild Translation","deepseek").map_err(|_|"无法访问 Windows 凭据管理器。".into())
+}
+fn verify_key_removed()->Result<(),String>{
+    let entry=credential()?;
+    match entry.delete_credential(){
+        Ok(())|Err(keyring_core::Error::NoEntry)=>{},
+        Err(_)=>return Err("无法清除 API Key。".into()),
+    }
+    match entry.get_password(){
+        Err(keyring_core::Error::NoEntry)=>Ok(()),
+        _=>Err("无法确认密钥已清除，请重试。".into()),
+    }
 }
 fn enabled(root:&Path)->bool{active(root).is_file()&&!root.join("translation-plugin.disabled").exists()}
 fn call(root:&Path,pack:&crate::phone_package::VerifiedPackage,request:Value,timeout:u64)->Result<Value,String>{
@@ -66,33 +78,38 @@ fn install_verified(root: &Path, source: &[u8], candidate: &crate::phone_package
     result
 }
 
-pub(crate) fn seed_bundled(root: &Path, source: &Path) -> Result<(), String> {
+pub(crate) fn seed_bundled(root: &Path, source: &Path) -> Result<crate::bundled_plugins::Upgrade, String> {
     let _change = CHANGE.lock().map_err(|_| "翻译插件状态不可用。")?;
-    if package(root).is_ok_and(|existing| existing.is_some()) {
-        return Ok(());
-    }
     let mut bytes = Vec::new();
     fs::File::open(source).map_err(|e| e.to_string())?.take(64*1024*1024+1)
         .read_to_end(&mut bytes).map_err(|e| e.to_string())?;
     let candidate = crate::phone_package::verify_for(&bytes, ID)?;
-    install_verified(root, &bytes, &candidate)
+    let previous=crate::phone_package::read_package_bytes(&active(root))?.and_then(|old|crate::phone_package::verify_for(&old,ID).ok()).map(|p|p.version);
+    if previous.as_ref().is_some_and(|old|!crate::bundled_plugins::newer(&candidate.version,old)){return Ok(None);}
+    install_verified(root, &bytes, &candidate)?;
+    Ok(previous.map(|old|(old,candidate.version)))
 }
 #[tauri::command]
 pub async fn translation_plugin(window:WebviewWindow,action:String,source:Option<String>,value:Option<String>,direction:Option<String>,model:Option<String>)->Result<Value,String>{
     let settings=window.label()=="settings";
-    if !settings&&(window.label()!="main"||!matches!(action.as_str(),"status"|"translate")){return Err("此窗口不支持该操作。".into());}
+    if !settings&&(window.label()!="main"||!matches!(action.as_str(),"status"|"translate"|"consent-grant"|"consent-revoke")){return Err("此窗口不支持该操作。".into());}
     let root=crate::phone_package::root(&window)?;
     let notify_settings=matches!(action.as_str(),"install"|"reload");
-    let notify_main=notify_settings || matches!(action.as_str(),"enable"|"disable"|"uninstall");
+    let notify_main=notify_settings || matches!(action.as_str(),"enable"|"disable"|"uninstall"|"consent-revoke"|"key-clear");
     let result=tauri::async_runtime::spawn_blocking(move||->Result<Value,String>{
         if action=="translate"{
             let _busy=BUSY.try_lock().map_err(|_|"已有翻译正在进行。")?;
+            let revision=PRIVACY_REVISION.load(Ordering::SeqCst);
+            if root.join("translation-consent.revoked").exists(){return Err("请先授权联网翻译。".into());}
             let pack=package(&root)?.filter(|_|enabled(&root)).ok_or("请先启用翻译插件。")?;
             let key=credential()?.get_password().map_err(|_|"请先到插件设置填写 DeepSeek API Key。")?;
             let text=value.unwrap_or_default();
             let model=model.unwrap_or_default();
             if text.chars().count()>5000||text.trim().is_empty()||model.len()>128{return Err("原文或模型名称超出限制。".into());}
-            return call(&root,&pack,json!({"api":1,"action":"translate","text":text,"direction":direction,"key":key,"model":model.trim()}),30);
+            if revision!=PRIVACY_REVISION.load(Ordering::SeqCst){return Err("翻译授权已变更。".into());}
+            let result=call(&root,&pack,json!({"api":1,"action":"translate","text":text,"direction":direction,"key":key,"model":model.trim()}),30);
+            if revision!=PRIVACY_REVISION.load(Ordering::SeqCst){return Err("翻译授权已变更。".into());}
+            return result;
         }
         if action=="status"{
             let installed=package(&root)?;
@@ -106,7 +123,7 @@ pub async fn translation_plugin(window:WebviewWindow,action:String,source:Option
                 Err(_)=>Err("无法读取 Windows 凭据状态。".into()),
             };
         }
-        let _bundle=if action=="uninstall"{Some(crate::bundled_plugins::lock()?)}else{None};
+        let _bundle=if matches!(action.as_str(),"uninstall"|"install"|"reload"){Some(crate::bundled_plugins::lock()?)}else{None};
         let _change=CHANGE.lock().map_err(|_|"翻译插件状态不可用。")?;
         match action.as_str(){
             "inspect"|"install"|"reload"=>{
@@ -121,18 +138,26 @@ pub async fn translation_plugin(window:WebviewWindow,action:String,source:Option
                         order.is_gt() || (action=="install" && order.is_eq())
                     }){return Err("请选择兼容的翻译插件版本。".into());}
                     install_verified(&root, source.as_bytes(), &candidate)?;
+                    crate::bundled_plugins::mark_installed(&root,ID)?;
                 }
                 Ok(json!(candidate.version))
             },
             "enable"=>{if package(&root)?.is_none(){return Err("请先安装翻译插件。".into());}remove_if_exists(root.join("translation-plugin.disabled"))?;Ok(Value::Null)},
-            "disable"=>{fs::write(root.join("translation-plugin.disabled"),b"1").map_err(|e|e.to_string())?;Ok(Value::Null)},
-            "uninstall"=>{crate::bundled_plugins::mark_removed(&root,ID)?;remove_if_exists(active(&root))?;Ok(Value::Null)},
+            "disable"=>{PRIVACY_REVISION.fetch_add(1,Ordering::SeqCst);fs::write(root.join("translation-plugin.disabled"),b"1").map_err(|e|e.to_string())?;Ok(Value::Null)},
+            "uninstall"=>{
+                if value.as_deref()==Some("clear-key"){verify_key_removed()?;}
+                PRIVACY_REVISION.fetch_add(1,Ordering::SeqCst);
+                fs::write(root.join("translation-consent.revoked"),b"1").map_err(|e|e.to_string())?;
+                crate::bundled_plugins::mark_removed(&root,ID)?;remove_if_exists(active(&root))?;Ok(Value::Null)
+            },
+            "consent-grant"=>{remove_if_exists(root.join("translation-consent.revoked"))?;Ok(Value::Null)},
+            "consent-revoke"=>{fs::write(root.join("translation-consent.revoked"),b"1").map_err(|e|e.to_string())?;PRIVACY_REVISION.fetch_add(1,Ordering::SeqCst);Ok(Value::Null)},
             "key-save"=>{
                 let key=value.unwrap_or_default();let key=key.trim();
                 if key.len()>256||key.is_empty()||!key.bytes().all(|b|b.is_ascii_alphanumeric()||matches!(b,b'-'|b'_')){return Err("API Key 格式不正确。".into());}
                 credential()?.set_password(key).map_err(|_|"无法保存 API Key。")?;Ok(Value::Null)
             },
-            "key-clear"=>{match credential()?.delete_credential(){Ok(())|Err(keyring_core::Error::NoEntry)=>Ok(Value::Null),Err(_)=>Err("无法清除 API Key。".into())}},
+            "key-clear"=>{PRIVACY_REVISION.fetch_add(1,Ordering::SeqCst);verify_key_removed()?;Ok(Value::Null)},
             _=>Err("未知翻译插件操作。".into())
         }
     }).await.map_err(|_|"翻译插件调用失败。")??;

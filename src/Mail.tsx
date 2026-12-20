@@ -41,6 +41,9 @@ export type MailView=ReturnType<typeof useMail>;
 
 export function MailSettings(){
   const mail=useMail(true);
+  const [cleanup,setCleanup]=useState(0);
+  const checkCleanup=async(retry=false)=>{try{const pending=await invoke<number>("mail_cleanup",{retry});setCleanup(pending);if(retry)setFeedback({text:pending?"仍有凭据未清理，请稍后重试。":"已确认待清理凭据处理完成。",error:pending>0});}catch(error){setFeedback({text:String(error),error:true});}};
+  useEffect(()=>{if(isTauri())void checkCleanup();},[mail.accounts.length]);
   const [editing,setEditing]=useState(false);
   const [reauthorizing,setReauthorizing]=useState(false);
   const [isQQ,setQQ]=useState(true);
@@ -63,9 +66,10 @@ export function MailSettings(){
     finally{setBusy(false);}
   }
   return <div className="mailSettings">
+    {cleanup>0&&<div role="alert">有 {cleanup} 个已移除账号的凭据待清理。<button onClick={()=>void checkCleanup(true)}>重试清理</button></div>}
     {mail.accounts.map(({account,inbox})=><div key={account.email} className="mailAccount">
       <div><strong>{account.email}</strong><div><small>{inbox.status}{inbox.unread!==null?" · "+inbox.unread+" 封未读":""}</small></div></div>
-      {removing===account.email?<div className="toolActions"><small>移除账号会删除本机保存的授权码。</small><button autoFocus onClick={()=>setRemoving(null)}>取消</button><button onClick={async()=>{if(await mail.command("remove",account.email))setRemoving(null);}}>移除</button></div>
+      {removing===account.email?<div className="toolActions"><small>移除账号会删除本机保存的授权码。</small><button autoFocus onClick={()=>setRemoving(null)}>取消</button><button onClick={async()=>{if(await mail.command("remove",account.email)){setRemoving(null);await checkCleanup();}}}>移除</button></div>
       :<div className="toolActions"><button onClick={()=>void mail.command(account.paused?"resume":"pause",account.email)}>{account.paused?"继续":"暂停"}</button>
         <button disabled={busy} onClick={()=>{setDraft(account);setSecret("");setFeedback(null);setReauthorizing(true);setEditing(true);}}>重新授权</button><button onClick={()=>setRemoving(account.email)}>移除</button></div>}
     </div>)}

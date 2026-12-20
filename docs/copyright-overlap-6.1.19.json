@@ -1,0 +1,222 @@
+{
+  "method": "40 contiguous lexical tokens; distinct matching windows per file pair; no legal threshold",
+  "projectFiles": 179,
+  "results": [
+    {
+      "name": "af6111-upstream-fly309",
+      "files": 819,
+      "matches": [
+        [
+          "src-tauri\\src\\library.rs | src-tauri\\src\\media_plugins\\tests.rs",
+          12
+        ],
+        [
+          "plugins\\island.phone-transfer\\desktop.html | src\\features\\media\\MusicPlayerPanel.css",
+          1
+        ],
+        [
+          "src-tauri\\src\\shelf_icon.rs | src-tauri\\src\\win32\\icon.rs",
+          1
+        ]
+      ]
+    },
+    {
+      "name": "af6111-upstream-fly327",
+      "files": 1068,
+      "matches": [
+        [
+          "src-tauri\\src\\library.rs | src-tauri\\src\\media_plugins\\tests.rs",
+          12
+        ],
+        [
+          "plugins\\island.phone-transfer\\desktop.html | src\\features\\media\\MusicPlayerPanel.css",
+          1
+        ],
+        [
+          "src-tauri\\src\\shelf_icon.rs | src-tauri\\src\\win32\\icon.rs",
+          1
+        ]
+      ]
+    },
+    {
+      "name": "af6111-upstream-fly350",
+      "files": 1715,
+      "matches": [
+        [
+          "src-tauri\\src\\translation_plugin.rs | src-tauri\\src\\config_transfer\\transaction.rs",
+          28
+        ],
+        [
+          "src-tauri\\src\\diagnostics.rs | src-tauri\\src\\config_transfer\\transaction.rs",
+          27
+        ],
+        [
+          "src-tauri\\src\\phone_package.rs | src-tauri\\src\\config_transfer\\transaction.rs",
+          20
+        ],
+        [
+          "src-tauri\\src\\library.rs | src-tauri\\src\\media_plugins\\tests.rs",
+          12
+        ],
+        [
+          "src-tauri\\src\\phone_package.rs | plugins\\minimax\\src\\hooks.rs",
+          7
+        ],
+        [
+          "src-tauri\\src\\library.rs | src-tauri\\src\\screenshot\\capture.rs",
+          3
+        ],
+        [
+          "src-tauri\\src\\shelf_icon.rs | src-tauri\\src\\win32\\gdi_capture.rs",
+          2
+        ],
+        [
+          "plugins\\island.phone-transfer\\desktop.html | src\\features\\media\\MusicPlayerPanel.css",
+          1
+        ],
+        [
+          "plugins\\island.phone-transfer\\desktop.html | src\\features\\screenshot\\annotations.ts",
+          1
+        ],
+        [
+          "src-tauri\\src\\shelf_icon.rs | src-tauri\\src\\win32\\icon.rs",
+          1
+        ]
+      ]
+    },
+    {
+      "name": "Daozai-Copyright-Review",
+      "files": 222,
+      "matches": [
+        [
+          "src-tauri\\src\\library.rs | src\\smtc.rs",
+          17
+        ],
+        [
+          "src-tauri\\src\\library.rs | src\\model.rs",
+          12
+        ],
+        [
+          "src-tauri\\src\\library.rs | src\\doubao_quota_tests.rs",
+          9
+        ],
+        [
+          "src-tauri\\src\\diagnostics.rs | src\\api_quota.rs",
+          8
+        ],
+        [
+          "src-tauri\\src\\phone_package.rs | src\\api_quota.rs",
+          8
+        ],
+        [
+          "src-tauri\\src\\translation_plugin.rs | src\\api_quota.rs",
+          8
+        ],
+        [
+          "src-tauri\\src\\library.rs | src\\icons.rs",
+          6
+        ],
+        [
+          "src-tauri\\src\\library.rs | src\\local_calendar.rs",
+          6
+        ],
+        [
+          "src-tauri\\src\\library.rs | src\\theme.rs",
+          6
+        ],
+        [
+          "src-tauri\\src\\wechat_signals.rs | src\\player_seek.rs",
+          3
+        ],
+        [
+          "src-tauri\\src\\library.rs | src\\plugin_canvas_live_tests.rs",
+          3
+        ],
+        [
+          "src-tauri\\src\\library.rs | src\\claude_quota.rs",
+          2
+        ],
+        [
+          "src-tauri\\src\\library.rs | src\\quota.rs",
+          2
+        ],
+        [
+          "plugins\\island.phone-transfer\\desktop.html | src\\calendar.rs",
+          1
+        ],
+        [
+          "plugins\\island.phone-transfer\\desktop.html | src\\mail.rs",
+          1
+        ],
+        [
+          "plugins\\island.phone-transfer\\desktop.html | src\\pages.rs",
+          1
+        ],
+        [
+          "plugins\\island.phone-transfer\\desktop.html | src\\quota_ui.rs",
+          1
+        ]
+      ]
+    },
+    {
+      "name": "af6111-upstream-atrium",
+      "files": 673,
+      "matches": [
+        [
+          "plugins\\island.phone-transfer\\desktop.html | native\\core\\render\\capture.cpp",
+          1
+        ],
+        [
+          "plugins\\island.phone-transfer\\desktop.html | native\\core\\ui\\desktop_widgets.cpp",
+          1
+        ],
+        [
+          "plugins\\island.phone-transfer\\desktop.html | native\\core\\ui\\sidebar_items.cpp",
+          1
+        ],
+        [
+          "plugins\\island.phone-transfer\\desktop.html | native\\core\\ui\\stage_windows.cpp",
+          1
+        ],
+        [
+          "plugins\\island.phone-transfer\\desktop.html | native\\core\\ui\\surface.cpp",
+          1
+        ],
+        [
+          "plugins\\island.phone-transfer\\desktop.html | native\\core\\ui\\widget_storage.cpp",
+          1
+        ],
+        [
+          "plugins\\island.phone-transfer\\desktop.html | tools\\lint.ps1",
+          1
+        ]
+      ]
+    },
+    {
+      "name": "fly-island-main",
+      "files": 838,
+      "matches": [
+        [
+          "plugins\\island.phone-transfer\\desktop.html | dist-web-demo\\assets\\index-D9fxZioV.js",
+          681
+        ],
+        [
+          "src-tauri\\src\\library.rs | src-tauri\\src\\media_plugins\\tests.rs",
+          12
+        ],
+        [
+          "src\\outline.ts | src\\features\\appearance\\floatingOutline.ts",
+          9
+        ],
+        [
+          "plugins\\island.phone-transfer\\desktop.html | src\\features\\media\\MusicPlayerPanel.css",
+          1
+        ],
+        [
+          "src-tauri\\src\\shelf_icon.rs | src-tauri\\src\\win32\\icon.rs",
+          1
+        ]
+      ]
+    }
+  ]
+}

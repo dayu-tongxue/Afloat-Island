@@ -1,3 +1,4 @@
+import {createMusicWake,musicOverThinking} from "./musicWake";
 import {retry,settle,type Destination,type Job,type Receipt} from "./dropQueue";
 import {capsuleEnabled,capsuleSummary,capsuleGroupParts,usePluginCapsuleRevision,type CapsuleLayout} from "./pluginCapsule";
 import { hiddenGlassLayers, type GlassLayer } from "./glassLayers";
@@ -6,7 +7,7 @@ import {TranslationPluginPage,useTranslationPlugin,useTranslationConsent} from "
 import {ExternalPluginPage} from "./ExternalPluginPage";
 import {PhonePluginFrame} from "./PhonePluginFrame";
 import {useBottomFade} from "./useBottomFade";
-import {orderNavigation} from "./navigationOrder";
+import {orderNavigation, resolveNavigationPage} from "./navigationOrder";
 import {useMail} from './Mail';
 import { messageLabels, MessagesPanel, useMessages, type MessagePreview, type MessageSource } from "./Messages";
 import {diagnostic,installDiagnostics} from "./diagnostics";
@@ -81,10 +82,10 @@ function useTrafficCapsule(enabled:boolean) {
 
 function App() {
   const [settings, changeSettings] = useState(load);
-  const {items:plugins,reloads:pluginReloads}=usePlugins();
+  const {items:plugins,reloads:pluginReloads,ready:pluginsReady}=usePlugins();
   const latestPlugins=useRef(plugins);
   latestPlugins.current=plugins;
-  const {status:translationPlugin}=useTranslationPlugin();
+  const {status:translationPlugin,loading:translationLoading}=useTranslationPlugin();
   const {consent:translationConsent}=useTranslationConsent();
   const enabledPlugins=plugins.filter(plugin=>plugin.enabled);
   usePluginCapsuleRevision();
@@ -100,7 +101,13 @@ function App() {
   const mail=useMail(Boolean(mailId));
   const [pomoToast,setPomoToast]=useState("");
   const [visitedLinkPage,setVisitedLinkPage]=useState(false);
-  const [page, setPage] = useState<Page>(()=>visiblePages(settings)[0]?.[0] ?? "todo");
+  const navigation = orderNavigation([
+    ...visiblePages(settings).filter(([id])=>id!=="translation"||translationPlugin.enabled).map(([id,icon,label])=>({id,page:id as Page,icon,label})),
+    ...pluginNavigation(enabledPlugins).filter(({id})=>!settings.hiddenPluginNavigation.includes(id)).map(({id,page,label,manifest})=>({id,page:page as Page,label,icon:<PluginIcon manifest={manifest}/>}))
+  ],settings.navigationOrder);
+  const navigationKey=JSON.stringify(navigation.map(entry=>entry.page));
+  const visitedPanel=useRef(false);
+  const [page, setPage] = useState<Page>(()=>resolveNavigationPage(navigation,null,"todo"));
   const [animationReplay,replayAnimation]=useState(0);
   const [previewHiddenGlass, setPreviewHiddenGlass] = useState<GlassLayer[]>([]);
   const [previewPage, setPreviewPage] = useState<PreviewTarget | null>(null);
@@ -156,7 +163,6 @@ function App() {
   const timerValue = tasks.timer ? readTimer(tasks.timer, now) : 0;
   const remaining = countPendingPlan(tasks.tasks,tasks.day);
   const [selectedAgent,setSelectedAgent]=useState<Selection>();
-  const agentEnabled=Boolean(settings.codexEnabled || settings.claudeEnabled || settings.workbuddyEnabled);
   const aiDeferred=Boolean(tasks.timer || tasks.notice);
   const aiQuiet=gameActive || Boolean(previewPage);
   const codexAgent=useCodex(settings,aiDeferred,aiQuiet);
@@ -248,7 +254,10 @@ function App() {
   }
   if(traffic?.capsule && !capsulePlugins.has(`plugin-capsule:${trafficId}`))availableSources.push("traffic");
   const committedCapsule=useRef<{stage:Stage;source?:CapsuleSource;sender:MessageSource;text:string}>({stage:"line",sender:freshSource,text:""});
-  const defaultSource=defaultCapsuleSource(availableSources,stage==="capsule" && committedCapsule.current.stage==="capsule"
+  const automaticMusic = useRef<{text:string; width:number} | null>(null);
+  const musicBeforeThinking = musicOverThinking(availableSources,Boolean(codex.notice),
+    stage==="line" || (stage==="capsule" && automaticMusic.current!==null));
+  const defaultSource=musicBeforeThinking ? "music" : defaultCapsuleSource(availableSources,stage==="capsule" && committedCapsule.current.stage==="capsule"
     ? committedCapsule.current.source : undefined,Boolean(codex.noticeKey));
   const priority=JSON.stringify([defaultSource,tasks.notice,codex.noticeKey,
     pomoToast,messagePreview,messageFresh?lastMessage:0,mailFresh?mail.notice:0]);
@@ -320,8 +329,8 @@ function App() {
   const pomoPeek=useRef<ReturnType<typeof createTimerPeek>|null>(null);
   if(!pomoPeek.current)pomoPeek.current=createTimerPeek({now:()=>performance.now(),schedule:(fn,ms)=>window.setTimeout(fn,ms),clear:id=>window.clearTimeout(id),eligible:()=>pomoEligible.current(),held:()=>peekHooks.current.held(),close:()=>{setPomoToast("");peekHooks.current.close();}});
   const musicPeek=useRef<ReturnType<typeof createTimerPeek>|null>(null);
-  const wasPlayingMusic=useRef(false);
-  const automaticMusic = useRef<{text:string; width:number} | null>(null);
+  const [musicWake]=useState(createMusicWake);
+
   if(!musicPeek.current)musicPeek.current=createTimerPeek({now:()=>performance.now(),schedule:(fn,ms)=>window.setTimeout(fn,ms),clear:id=>window.clearTimeout(id),eligible:()=>musicEligible.current(),held:()=>peekHooks.current.held(),close:()=>peekHooks.current.close()});
   const musicEligible=useRef<()=>boolean>(()=>false);
   const animation = useRef(0), waveStart = useRef(Infinity);
@@ -487,8 +496,8 @@ function App() {
     return source && kind==="message" ? Math.max(base,width+30) : base;
   }
   const musicPlaying=Boolean(player.media?.playing);
-  const musicBlocked=Boolean(pomoShowing || tasks.timer || noticeVisible || codexTitle || closingNotice || gameActive || previewPage ||
-    defaultSource && defaultSource!=="music" && defaultSource!=="todo" && defaultSource!=="traffic" && !defaultSource.startsWith("plugin-capsule:"));
+  const musicBlocked=Boolean(pomoShowing || tasks.timer || noticeVisible || closingNotice || gameActive || previewPage ||
+    defaultSource && defaultSource!=="ai" && defaultSource!=="music" && defaultSource!=="todo" && defaultSource!=="traffic" && !defaultSource.startsWith("plugin-capsule:"));
   const stoppedMusic = !musicPlaying && !musicBlocked && stage!=="panel" ? automaticMusic.current : null;
   const noticeWidth=stoppedMusic?.width ?? sourceWidth(capsuleSource);
   const todoLabel=capsuleSource==="todo" ? {text:sourceText.todo,icon:false} : todoCapsuleLabel(noticeWidth,measureCapsuleText);
@@ -606,7 +615,7 @@ function App() {
     if(!tasks.timer || tasks.timer.since===null || gameActive || previewPage || noticeVisible)timerPeek.current?.cancel();
   },[tasks.timer?.since,gameActive,previewPage,noticeVisible]);
   useEffect(()=>{
-    const cancel=()=>{cancelTodoWheel();rightClickPeek.current?.cancel();timerPeek.current?.cancel();musicPeek.current?.cancel();pomoPeek.current?.cancel();setPomoToast("");};
+    const cancel=()=>{musicWake.cancel();cancelTodoWheel();rightClickPeek.current?.cancel();timerPeek.current?.cancel();musicPeek.current?.cancel();pomoPeek.current?.cancel();setPomoToast("");};
     const visibility=()=>{if(document.hidden)cancel();};
     document.addEventListener("visibilitychange",visibility);window.addEventListener("pagehide",cancel);
     return ()=>{cancel();document.removeEventListener("visibilitychange",visibility);window.removeEventListener("pagehide",cancel);};
@@ -717,7 +726,10 @@ function App() {
     pendingPage.current = null;
     const destination = target(to, tab);
     if (width !== undefined) destination.width = width;
-    if (to === "panel" && tab !== page) setPage(tab);
+    if (to === "panel") {
+      if (!previewOrigin.current && !textOrigin.current && !dropOrigin.current) visitedPanel.current=true;
+      if (tab !== page) setPage(tab);
+    }
     cancelGlassCapture.current?.();
     const capture = ++captureSequence.current;
     shell.current?.removeAttribute("data-capturing-glass");
@@ -989,8 +1001,9 @@ function App() {
     }
   }, [noticeVisible, gameActive, codex.notice, focusNotice]);
   useLayoutEffect(()=>{
-    const started=musicPlaying && !wasPlayingMusic.current;
-    if(player.media || player.status!=="read_error") wasPlayingMusic.current=musicPlaying;
+    const suppressed=Boolean(gameActive || previewPage || previewOrigin.current || document.hidden ||
+      stageRef.current==="panel" || todoDialog.current || dropOrigin.current);
+    const pending=musicWake.update(player.status==="read_error" ? undefined : musicPlaying,performance.now(),suppressed);
     if(musicBlocked){
       automaticMusic.current=null;
       musicPeek.current?.cancel();
@@ -1001,12 +1014,15 @@ function App() {
       if(stoppedMusic && !peekHooks.current.held()) closeStoppedMusic();
       return;
     }
-    if(started && !document.hidden && !previewOrigin.current && !todoDialog.current && !dropOrigin.current){
+    if(pending){
       if(stageRef.current==="line" && capsuleSource==="music"){
         automaticMusic.current={text:capsuleLabel,width:noticeWidth};
         musicPeek.current?.begin();
         go("capsule");
-      } else if(stageRef.current==="capsule" && automaticMusic.current){
+        musicWake.cancel();
+      } else if(stageRef.current==="capsule" && capsuleSource==="music"){
+        musicWake.cancel();
+        if(!automaticMusic.current)return;
         musicPeek.current?.begin();
         if(!moving.current) musicPeek.current?.settle();
       }
@@ -1020,7 +1036,7 @@ function App() {
     if(page==="todo" && next!=="todo" && leaveTodoAdd.current?.()===false)return;
     musicPeek.current?.cancel();
     timerPeek.current?.cancel();
-    if ((next==="agent" && !agentEnabled) || next === (pendingPage.current ?? page)) return;
+    if (next === (pendingPage.current ?? page)) return;
     pauseCategoryCapsule();
     pendingPage.current = next;
     const from = frame.current, end = target("panel",next);
@@ -1052,6 +1068,7 @@ function App() {
   shortcutAction.current=destination=>{
     if(destination==="translation"&&!translationPlugin.enabled)return;
     if(gameActive || previewOrigin.current || todoDialog.current) return;
+    visitedPanel.current=true;
     if(stageRef.current==="panel") select(destination);
     else go("panel",destination);
   };
@@ -1060,43 +1077,21 @@ function App() {
     const subscription=listen<"translation"|"clipboard">("island-shortcut",({payload})=>shortcutAction.current(payload));
     return ()=>{void subscription.then(stop=>stop(),()=>{});};
   },[]);
-  useEffect(()=>{if(!translationPlugin.enabled&&page==="translation"){if(stageRef.current==="panel")select("todo");else setPage("todo");}},[translationPlugin.enabled,page]);
-  const previousNavigation=useRef(settings.navigationMask);
   useEffect(()=>{
-    const removed=previousNavigation.current & ~settings.navigationMask;
-    previousNavigation.current=settings.navigationMask;
-    const first=visiblePages(settings)[0]?.[0] ?? "todo";
-    const current=pendingPage.current ?? page;
-    if(!isBuiltin(current) || !(removed & (1 << pages.findIndex(([id])=>id===current))) || previewOrigin.current) return;
-    if(stageRef.current==="panel") select(first);
-    else setPage(first);
-  },[settings.navigationMask]);
-
-  useEffect(()=>{
-    if (agentEnabled || (page!=="agent" && pendingPage.current!=="agent")) return;
-    pendingPage.current=null;
-    if (page==="agent" && stageRef.current==="panel") select(visiblePages(settings)[0]?.[0] ?? "todo");
-    else if (stageRef.current==="panel") {
-      cancelAnimationFrame(animation.current);
-      moving.current=false;
-      paint(target("panel",page),resting("panel"));
-      finishCategoryCapsule();
-    } else setPage(visiblePages(settings)[0]?.[0] ?? "todo");
-  },[agentEnabled,page]);
-
-  useEffect(()=>{
-    const destination=pendingPage.current??page;
-    if(isBuiltin(destination) || pluginFor(destination,plugins)?.enabled)return;
+    if (!pluginsReady || translationLoading || previewOrigin.current || textOrigin.current || dropOrigin.current) return;
+    const current=pendingPage.current??page;
+    const next=resolveNavigationPage(navigation,visitedPanel.current?current:null,"todo");
+    if(next===current)return;
     if(stageRef.current==="panel") {
-      if(page==="todo") {
+      if(next===page){
         cancelAnimationFrame(animation.current);
         moving.current=false;
         pendingPage.current=null;
-        paint(target("panel","todo"),resting("panel"));
-      finishCategoryCapsule();
-      } else select("todo");
-    } else setPage("todo");
-  },[plugins,page]);
+        paint(target("panel",page),resting("panel"));
+        finishCategoryCapsule();
+      }else select(next);
+    }else setPage(next);
+  },[navigationKey,pluginsReady,translationLoading]);
   useEffect(()=>{
     if(!isTauri())return;
     const active=!gameActive && !previewPage;
@@ -1114,6 +1109,7 @@ function App() {
     setTextHover(editable?null:dropHit(x,y)??"");
   },leave(){const origin=textOrigin.current;textOrigin.current=null;setTextHover(null);if(origin&&origin.stage!=="panel")go(origin.stage,origin.page);}};
   const navigateDrop=(target:Destination)=>{
+    visitedPanel.current=true;
     const plugin=target==="notes"?notesDrop:linksDrop;
     const dest=target==="todo"?"todo":plugin?pluginPage(plugin.manifest.id):page;
     if(stageRef.current!=="panel")go("panel",dest);
@@ -1185,6 +1181,7 @@ function App() {
       if (stageRef.current === "panel") select("shelf");
       else go("panel","shelf");
     } else if (event.type === "drop" && event.paths.length) {
+      visitedPanel.current=true;
       dropOrigin.current = null;
       setDropping(false);
       if (stageRef.current === "panel") select("shelf");
@@ -1208,14 +1205,14 @@ function App() {
   },[]);
 
   applyPreview.current = () => {
-    if (previewPage && (previewPage!=="agent" || agentEnabled)) {
+    if (previewPage) {
       cancelTodoWheel();
       rightClickPeek.current?.cancel();
       if (!previewOrigin.current) previewOrigin.current = {stage:stageRef.current, page};
       if (gameActive || previewWake.current) return;
       const currentPage = pendingPage.current ?? page;
       const animate = previewPage === "animation";
-      const destination = previewPage === "current" || animate ? (currentPage==="agent"&&!agentEnabled?"todo":currentPage) : previewPage;
+      const destination = previewPage === "current" || animate ? currentPage : previewPage;
       if (stageRef.current === "line" || (animate && stageRef.current === "panel")) {
         previewWake.current = true;
         go("capsule", page, undefined, () => {
@@ -1543,9 +1540,11 @@ function App() {
             codex.clearNotice();
           }
           if (capsuleSource==="focus") tasks.clearNotice();
-          mailOpen.current=capsuleMail;
-          if(capsuleMail || capsuleMessages)mailOpenSequence.current++;
-          go("panel", stoppedMusic ? "music" : capsulePlugin ? pluginPage(capsulePlugin.id) : capsuleSource==="traffic" ? pluginPage(trafficId) : capsuleSource==="pomo" && pomoId ? pluginPage(pomoId) : capsuleSource==="focus" ? "todo" : capsuleSource==="ai" ? "agent" : (capsuleMessages || capsuleMail) && messagePageId ? pluginPage(messagePageId) : activity === "todo" || activity === "music" || activity === "timer" ? activity : page, undefined, undefined, { slidePanel: true });
+          const destination=resolveNavigationPage(navigation,visitedPanel.current?page:null,"todo");
+          const opensMessages=messagePageId!==undefined && destination===pluginPage(messagePageId);
+          mailOpen.current=opensMessages&&capsuleMail;
+          if(opensMessages&&(capsuleMail || capsuleMessages))mailOpenSequence.current++;
+          go("panel", destination, undefined, undefined, { slidePanel: true });
   }
   const inBand=(event:React.MouseEvent)=>containsBand({x:event.clientX-innerWidth/2,y:event.clientY},interactionBand(stageRef.current,frame.current,target("line")));
   return <main onClick={event=>{
@@ -1566,10 +1565,11 @@ function App() {
       const current = stageRef.current;
       if (current === "panel") go("capsule",page,undefined,undefined,{rightClickPeek:true});
       if (current === "capsule") {
+        musicWake.cancel();
         go("line");
         armed.current = false;
       }
-    }} onKeyDown={event => { if(event.key==="Escape" && !previewOrigin.current) go("line"); }}>
+    }} onKeyDown={event => { if(event.key==="Escape" && !previewOrigin.current) {musicWake.cancel();go("line");} }}>
     <section ref={shell} data-hidden-glass={hiddenGlass.length ? hiddenGlass.join(" ") : undefined} className={"shell "+stage+(settings.classicMode===1?" classic":settings.classicMode===2?" liquid":"")} style={material} onClick={event => {
       if (gameActive && stageRef.current === "line" && !previewOrigin.current && event.button === 0) {
         const line = target("line");
@@ -1633,8 +1633,7 @@ function App() {
                   ? <><path d="M9.4 4.9C8.9 3.5 7.4 2.5 5.6 2.5c-2.3 0-4.1 1.5-4.1 3.4 0 .9.4 1.7 1.1 2.3l-.3 1.5 1.6-.7c.5.2 1.1.3 1.7.3"/><path d="M14.5 9.5c0 1-.5 1.8-1.2 2.4l.3 1.5-1.6-.8c-.5.2-1 .3-1.6.3-2.3 0-4.1-1.5-4.1-3.4s1.8-3.4 4.1-3.4 4.1 1.5 4.1 3.4Z"/></>
                   : <path d="M14 7.6c0 2.5-2.7 4.5-6 4.5-.8 0-1.5-.1-2.1-.3L3.3 13l.5-2.1C2.7 10.1 2 8.9 2 7.6c0-2.5 2.7-4.6 6-4.6s6 2.1 6 4.6Z"/>}
               </svg>{messageLabels[displayMessageSource]}</b>
-              <small>{displayMessageSource==="wechat" ?
-                (messages.wechat.data.items[0]?.body || "有新提醒") : "新消息"}</small>
+              <small>有新消息</small>
             </span> : (!capsuleSource && (idle || shownSelection?.frozenText!==undefined)) || capsuleSource==="todo" ? <span className="capsuleIdle" data-kind={idleInfo.kind}>{(shownSelection?.frozenText ?? idleInfo.detail) && <small>{idleInfo.kind==="battery" && <svg width="16" height="10" viewBox="0 0 16 10" aria-hidden="true"><rect x="1" y="1.5" width="12" height="7" rx="2" fill="none" stroke="currentColor"/><path d="M15 4v2M3 5h2" stroke="currentColor" strokeLinecap="round"/></svg>}{shownSelection?.frozenText ?? idleInfo.detail}</small>}</span>
             : activity === "todo" ? <>{todoLabel.icon && <i className="todoStatusIcon" aria-hidden="true"/>}{todoLabel.text}</>
             : activity === "empty" ? "" : <>{(capsuleSource==="ai" && (codexTitle || codexThinking || shownSelection?.frozenText?.endsWith("思考中"))) && <i aria-hidden="true" className="capsuleCodexIcon">◎</i>}{capsuleLabel}</>}
@@ -1648,12 +1647,7 @@ function App() {
       <div className="contentClip">
       <article ref={panelBody} data-text-drop={textDropVisible} className={"panelBody" + (page === "translation" ? " fixedText" : "") + (panelHeight(textDropVisible?"shelf":page) < 160 ? " compactPanel" : "")} inert={stage!=="panel"} style={{height:panelHeight(textDropVisible?"shelf":page), "--panel-width": panelWidth(page) + "px"} as React.CSSProperties}>
         <header>
-          <CategoryBar categories={[
-            ...orderNavigation([
-              ...visiblePages(settings).filter(([id])=>id!=="translation"||translationPlugin.enabled).map(([id,icon,label])=>({id,page:id,icon,label})),
-              ...pluginNavigation(enabledPlugins).filter(({id})=>!settings.hiddenPluginNavigation.includes(id)).map(({id,page,label,manifest})=>({id,page,label,icon:<PluginIcon manifest={manifest}/>})),
-            ],settings.navigationOrder).map(({page,icon,label})=>({id:page,icon,label}))
-          ]} iconStyle={settings.navigationIconStyle} selected={page} choose={id=>{if(!previewOrigin.current){mailOpen.current=false;select(id as Page);}}}/>
+          <CategoryBar categories={navigation.map(({page,icon,label})=>({id:page,icon,label}))} selected={page} choose={id=>{if(!previewOrigin.current){visitedPanel.current=true;mailOpen.current=false;select(id as Page);}}}/>
           <div className="actions">
             <button title="收回细线" onClick={() => { if (!previewOrigin.current) go("line"); }}>−</button>
           </div>
@@ -1670,7 +1664,7 @@ function App() {
           {page==="timer" && <TimerPanel roundness={settings.timerControlRoundness} store={tasks} value={timerValue} start={()=>startTimer(null)} onToggle={toggleTimer} onStop={stopTimer}/>}
           {page==="clipboard" && <ClipboardPanel/>}
           {page==="shelf" && <><ShelfPanel dropping={dropping} revision={shelfRevision} onItems={reportShelfItems} holdList={holdShelfList}/>{dropError && <small role="alert">{dropError}</small>}</>}
-          {page==="agent" && agentEnabled && <CodexPanel codex={codexAgent} claude={claudeAgent} workbuddy={workbuddyAgent} settings={settings} sort={settings.agentSort}
+          {page==="agent" && <CodexPanel codex={codexAgent} claude={claudeAgent} workbuddy={workbuddyAgent} settings={settings} sort={settings.agentSort}
             selected={selectedAgent} onSelect={setSelectedAgent} quotaActive={stage==="panel" && !previewPage}
             onOpen={(provider,id)=>agents.find(agent=>agent.provider===provider)?.openSession(id,()=>{if(stageRef.current==="panel") go("line");})}/>}
           {page==="translation" && translationPlugin.enabled && <TranslationPluginPage presentation={translationPlugin.presentation}/>}

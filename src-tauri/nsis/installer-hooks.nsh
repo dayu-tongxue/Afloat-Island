@@ -1,10 +1,10 @@
-!macro IslandProbeLock FILE
+﻿!macro IslandProbeLock FILE
   System::Call 'kernel32::CreateFileW(w "${FILE}", i 0x80000000, i 0, p 0, i 3, i 0x80, p 0) p.r0 ?e'
   Pop $1
   ${If} $0 != -1
     System::Call 'kernel32::CloseHandle(p r0)'
   ${ElseIf} $1 == 32
-    MessageBox MB_ICONEXCLAMATION|MB_OK "Afloat Island is running. Exit it from the system tray and run the installer again." /SD IDOK
+    MessageBox MB_ICONEXCLAMATION|MB_OK "Afloat Island 正在运行。请先从系统托盘退出软件，再重新运行安装程序。" /SD IDOK
     Abort
   ${EndIf}
 !macroend

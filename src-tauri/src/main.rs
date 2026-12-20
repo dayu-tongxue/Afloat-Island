@@ -2,6 +2,7 @@
 mod shortcuts;
 mod backdrop;
 mod codex_link;
+mod agent_cache;
 mod codex_desktop;
 mod codex_usage;
 mod claude;
@@ -176,7 +177,7 @@ fn idle_battery(window: tauri::WebviewWindow) -> Option<serde_json::Value> {
 
 #[tauri::command]
 fn open_project_link(window: tauri::WebviewWindow, key: String) -> Result<(), String> {
-    if window.label() != "settings" || !matches!(key.as_str(), "homepage" | "feedback") {
+    if window.label() != "settings" || !matches!(key.as_str(), "homepage" | "feedback" | "releases" | "community") {
         return Err("此项目链接不可用。".into());
     }
     let links: serde_json::Value = serde_json::from_str(include_str!("../../src/project-links.json"))
@@ -234,10 +235,8 @@ fn collected_links_allow_web_urls_only() {
 }
 
 fn main() {
-    if std::env::args_os().nth(1).is_some_and(|arg| arg == messages::summary_worker::ARG) {
-        messages::summary_worker::run();
-        return;
-    }
+    // A retired worker invocation must never start a second island.
+    if std::env::args_os().nth(1).is_some_and(|arg| arg == "--afloat-wechat-summary-worker") { return; }
     if std::env::args_os().nth(1).is_some_and(|arg| arg == claude::ARG) {
         claude::hook();
         return;
@@ -248,7 +247,7 @@ fn main() {
     }
     diagnostics::initialize();
     let result = tauri::Builder::default().register_uri_scheme_protocol("island-page",page_plugins::response).register_uri_scheme_protocol("island-phone",phone_package::desktop_response).manage(Shape::default()).manage(WindowHeight::default()).manage(note_drop::TextDrop::default())
-        .invoke_handler(tauri::generate_handler![network_traffic::traffic_snapshot, network_traffic::traffic_preferences, module_recovery::module_recovery, wechat_signals::wechat_signals, messages::message_preview_event, messages::message_snapshot, messages::message_open, mail::mail_manage, mail::reader::mail_read, mail::reader::mail_open_link, mail::reader::mail_save_attachment, phone_transfer::phone_transfer, phone_transfer::phone_pick_files, phone_package::phone_update_inspect, phone_package::native_plugin_inspect, phone_package::phone_package_install, phone_package::phone_package_metadata, translation_plugin::translation_plugin, messages::message_request_qq, idle_battery, shortcuts::shortcut_manage, diagnostics::diagnostic_manage, diagnostics::diagnostic_event, update_shape, work_area, backdrop::sample_backdrop, sync_visual_settings,
+        .invoke_handler(tauri::generate_handler![network_traffic::traffic_snapshot, network_traffic::traffic_preferences, module_recovery::module_recovery, wechat_signals::wechat_signals, messages::message_preview_event, messages::message_snapshot, messages::message_open, mail::mail_manage, mail::mail_cleanup, mail::reader::mail_read, mail::reader::mail_open_link, mail::reader::mail_save_attachment, phone_transfer::phone_transfer, phone_transfer::phone_pick_files, phone_package::phone_update_inspect, phone_package::native_plugin_inspect, phone_package::phone_package_install, phone_package::phone_package_metadata, translation_plugin::translation_plugin, messages::message_request_qq, messages::message_clear_qq, idle_battery, shortcuts::shortcut_manage, diagnostics::diagnostic_manage, diagnostics::diagnostic_event, update_shape, work_area, backdrop::sample_backdrop, sync_visual_settings,
             open_project_link, open_collected_link, note_drop::plugin_text_drop, task_export::task_export_folder, task_export::task_export_write, task_export::task_export_reveal, pomodoro::pomodoro, bundled_plugins::bundled_status, bundled_plugins::bundled_restore, plugins::plugin_remove, plugins::plugins_list, plugins::plugin_inspect, plugins::plugin_install, plugins::plugin_change, plugins::plugin_copy_image,
             codex_usage::codex_usage, codex_link::codex_configure, codex_link::codex_snapshot, codex_link::codex_open_session, codex_link::codex_beep,
             workbuddy::workbuddy_snapshot, workbuddy::workbuddy_open_session, workbuddy::workbuddy_open_usage,

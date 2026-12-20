@@ -36,6 +36,8 @@ pub fn wechat_signals(window:tauri::WebviewWindow,enabled:bool)->Result<(),Strin
         let Ok(hwnd)=owner.hwnd() else{return;};
         let hwnd=HWND(hwnd.0);
         unsafe{
+            FLASH.store(0,Relaxed);
+            ACTIVATED.store(0,Relaxed);
             if !enabled {
                 let _=DeregisterShellHookWindow(hwnd);
                 let _=RemoveWindowSubclass(hwnd,Some(callback),ID);

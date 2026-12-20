@@ -1,18 +1,26 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {positionAtPointer,steadyAnchor} from "./src/musicPositionAnchor.ts";
-import {playbackPosition} from "./src/musicProgressState.ts";
-
-const state={positionMs:10000,durationMs:200000,updatedAt:1000,playbackStatus:"playing",title:"Song",artist:"Artist",sourceApp:"cloudmusic.exe",activeSessionId:"cloudmusic.exe"};
-test("pointer seeks clamp at the track boundaries",()=>{
-  assert.equal(positionAtPointer(50,100,400,200000),0);
-  assert.equal(positionAtPointer(300,100,400,200000),100000);
-  assert.equal(positionAtPointer(600,100,400,200000),200000);
-  assert.equal(positionAtPointer(300,100,0,200000),0);
+import {acceptMediaReading,sliderTarget,keyboardTarget} from "./src/musicPositionAnchor.ts";
+import {captureClock,currentMedia} from "./src/musicProgressState.ts";
+import {formatTrackTime} from "./src/musicTrackTime.ts";
+const media={source:"cloudmusic.exe",title:"Song",artist:"Artist",album:"Album",position:10,duration:200,playing:true,playbackKnown:true,trackId:null,canSeek:true};
+test("range and keyboard limits",()=>{
+  assert.equal(sliderTarget(-10,200000),0);
+  assert.equal(sliderTarget(100000,200000),100000);
+  assert.equal(sliderTarget(300000,200000),200000);
+  assert.equal(sliderTarget(100,0),0);
+  assert.equal(keyboardTarget("ArrowRight",198000,200000),200000);
 });
-test("nearby readings retain the original clock while seeks and track changes reanchor",()=>{
-  assert.deepEqual(steadyAnchor(state,{...state,positionMs:11200,updatedAt:2000}),{positionMs:10000,updatedAt:1000});
-  assert.deepEqual(steadyAnchor(state,{...state,positionMs:50000,updatedAt:2000}),{positionMs:50000,updatedAt:2000});
-  assert.deepEqual(steadyAnchor(state,{...state,title:"New",positionMs:0,updatedAt:2000}),{positionMs:0,updatedAt:2000});
-  assert.equal(playbackPosition({...state,playbackStatus:"paused"},5000),10000);
+test("jitter, seek, song changes and pause",()=>{
+  const first=captureClock(media,1000);
+  assert.equal(acceptMediaReading(first,{...media,position:11.2},2000,2000).media.position,11);
+  assert.equal(acceptMediaReading(first,{...media,position:50},2000,2000).media.position,50);
+  assert.equal(acceptMediaReading(first,{...media,title:"New",position:0},2000,2000).media.position,0);
+  assert.equal(currentMedia(captureClock({...media,playing:false},1000),5000,5000).position,10);
+});
+test("unknown time disables seek and formatting handles long tracks",()=>{
+  const clock=acceptMediaReading(null,{...media,position:null},1000,1000);
+  assert.equal(clock.media.canSeek,false);
+  assert.equal(clock.media.estimated,true);
+  assert.equal(formatTrackTime(3661000),"1:01:01");
 });

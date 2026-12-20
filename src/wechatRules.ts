@@ -1,4 +1,14 @@
-export type WechatRow={id:string;title:string;body:string;unread:number;muted?:boolean;mentioned?:boolean;mentions_me?:boolean;selected?:boolean};
+export type MessageOptions={wechat:boolean;qq:boolean};
+export type NoticeRecord={id:string;time:number};
+export function parseMessageOptions(stored:string|null):MessageOptions {
+  try {
+    const value=JSON.parse(stored||"{}");
+    return {wechat:value.wechat===true,qq:value.qq===true};
+  } catch {return {wechat:false,qq:false};}
+}
+export function noticeRecord(item:NoticeRecord,now:number):NoticeRecord {
+  return {id:item.id,time:item.time||now};
+}
 export type WechatSignal={flash?:number;activated?:number;foreground?:boolean};
 export function qqNoticeBaseline<T extends {id:string}>(){
   const seen=new Set<string>();
@@ -20,22 +30,12 @@ export function qqNoticeBaseline<T extends {id:string}>(){
     return fresh;
   };
 }
-export function wechatRules<T extends WechatRow>(before:readonly T[]|null,after:readonly T[],signal:WechatSignal,previousFlash:number,previousActivation:number,pending:number,now:number){
-  const flash=signal.flash??0, activation=signal.activated??0;
-  const acknowledged=Boolean(signal.foreground||activation>previousActivation);
-  if(acknowledged)return {items:[] as T[],pending:0,flash,activation};
-  const freshFlash=flash>previousFlash && flash>activation && now-flash<=6500;
-  const recentVisit=activation>0&&now-activation<5000;
-  const old=new Map(before?.map(row=>[row.id,row]));
-  const changed=before===null?[]:after.filter(row=>{
-    const prev=old.get(row.id);
-    return row.unread>(prev?.unread??0) || Boolean(row.mentions_me&&!prev?.mentions_me)
-      || Boolean(row.mentioned&&!prev?.mentioned)
-      || Boolean(freshFlash && !recentVisit && row.selected && prev?.selected && row.unread===0 && prev.unread===0 && row.body && row.body!==prev.body);
-  });
-  const eligible=changed.filter(row=>!row.muted||row.mentions_me);
-  const items=eligible.filter(row=>row.body.trim());
-  const generic=freshFlash && !(changed.length>0 && eligible.length===0);
-  const next=items.length || eligible.some(row=>row.mentions_me) || generic && (!pending || flash-previousFlash>=4500) ? now : pending;
-  return {items,pending:next,flash,activation};
+export function attentionState(previous:{flash:number;activation:number;lastRecord:number},signal:WechatSignal,now:number){
+  const flash=Math.max(previous.flash,signal.flash??0);
+  const activation=Math.max(previous.activation,signal.activated??0);
+  const acknowledged=Boolean(signal.foreground||activation>previous.activation);
+  const record=!acknowledged && flash>previous.flash && flash>activation &&
+    now>=flash && now-flash<=6500 &&
+    (previous.lastRecord===0 || flash-previous.lastRecord>=4500);
+  return {acknowledged,record,state:{flash,activation,lastRecord:record?flash:previous.lastRecord}};
 }

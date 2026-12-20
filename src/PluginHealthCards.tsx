@@ -6,7 +6,7 @@ import {useMail} from "./Mail";
 function SourceHealth({id,source,enabled}:{id:string;source:MessageSource;enabled:boolean}){
   const status=usePluginHealth(id+":"+source,10000);
   if(enabled&&status==="connected")return null;
-  const hint=source==="wechat"&&status==="unavailable"?"无法读取会话列表，请检查微信是否打开且客户端版本兼容。":statuses[status];
+  const hint=source==="wechat"&&status==="unavailable"?"系统通知不可用；微信窗口提醒仍可尝试接收。":statuses[status];
   return <p>{messageLabels[source]}：{!enabled?"未开启，可在更多设置中开启。":hint||"未检测"}</p>;
 }
 export function MessageHealth({id}:{id:string}){

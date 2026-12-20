@@ -164,10 +164,17 @@ fn configured(value: &Value, command: &str) -> &'static str {
 }
 
 #[tauri::command]
-pub fn claude_configure(window: tauri::WebviewWindow, enabled: bool) -> Result<(), String> {
+pub fn claude_configure(window: tauri::WebviewWindow, enabled: bool, clear_cache: Option<bool>) -> Result<(), String> {
     if window.label() != "settings" {
         return Err("Unexpected window".into());
     }
+    let dir = data()?;
+    let _guard = crate::agent_cache::lock(&dir)?;
+    configure_inner(enabled && clear_cache != Some(true))?;
+    if clear_cache == Some(true) { crate::agent_cache::clear_locked(&dir)?; }
+    Ok(())
+}
+fn configure_inner(enabled: bool) -> Result<(), String> {
     let path = root().join("settings.json");
     let (original, mut value) = read_config(&path)?;
     let before = value.clone();
@@ -210,6 +217,11 @@ fn label(text: &str) -> String {
 }
 
 pub fn hook() {
+    let Ok(dir) = data() else { return; };
+    let Ok(_guard) = crate::agent_cache::lock(&dir) else { return; };
+    let Ok((_, config)) = read_config(&root().join("settings.json")) else { return; };
+    let Ok(command) = executable() else { return; };
+    if !matches!(configured(&config,&command), "pending") { return; }
     if save_hook().is_err() {
         if let Ok(dir) = data() {
             let _ = fs::create_dir_all(&dir);

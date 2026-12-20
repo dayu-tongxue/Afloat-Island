@@ -1,126 +1,72 @@
-// Copyright (C) 2026 flyl1u and contributors. Source comparison: Fly Island 3.2.7, src/features/media/MusicProgress.tsx. Attribution updated in Afloat Island 6.1.4.
-// SPDX-License-Identifier: GPL-3.0-only
-// Reused from flyl1u/fly-island; adapted for Island Rebuild 3.0.3.
-import { useEffect, useState, type CSSProperties, type KeyboardEvent, type PointerEvent } from "react";
-import type { MediaState } from "./musicProgressState";
-import { playbackPosition } from "./musicProgressState";
-import { isPositionJump, positionAtPointer } from "./musicPositionAnchor";
+// Afloat Island 6.1.12: native range control with a local seek draft.
+import { useLayoutEffect, useRef, useState, type CSSProperties } from "react";
+import type { Media } from "./media";
+import { keyboardTarget, sliderTarget } from "./musicPositionAnchor";
 import { formatTrackTime } from "./musicTrackTime";
-import { hasTimeline } from "./musicProgressState";
 import "./MusicProgress.css";
 
-/** How often the bar moves while playing; a second is all the times can show. */
-const TICK_MS = 500;
-/** How far an arrow key moves playback. */
-const KEY_STEP_MS = 5000;
-
 type Props = {
-  mediaState: MediaState;
+  media: Media;
   durationMs: number;
-  /** Moves playback; without it, or when the player allows no seeking, the bar is read-only. */
-  onSeek?: (positionMs: number) => void;
+  onSeek: (milliseconds: number) => void;
 };
 
-/**
- * A thin bar between the elapsed and remaining time. It ticks on its own between Windows' readings,
- * so only this leaf re-renders while a song plays. `durationMs` is the player's length, or the
- * lyrics source's when the player reports none; hidden when neither is known.
- * When the player takes seeks (and reports its own length), the bar can be clicked or dragged:
- * the times follow the pointer, and the seek is sent on release.
- */
-export function MusicProgress({ mediaState, durationMs, onSeek }: Props) {
-  const t = {music:{estimatedProgress:"估算进度不可拖动",progress:"播放进度"}};
-  const [now, setNow] = useState(() => Date.now());
-  const [dragMs, setDragMs] = useState<number | null>(null);
-  const [anchor, setAnchor] = useState({ state: mediaState, jumped: false });
-  const playing = mediaState.playbackStatus === "playing";
-  const estimated = !hasTimeline(mediaState);
-  const seekable = !estimated && Boolean(onSeek) && mediaState.canSeek && mediaState.durationMs > 0;
+export function MusicProgress({ media, durationMs, onSeek }: Props) {
+  const [draft, setDraft] = useState<number | null>(null);
+  const pointer = useRef<number | null>(null);
+  const previousPosition = useRef<number | null>(null);
+  const seekable = media.canSeek && !media.estimated && media.position !== null && durationMs > 0;
+  const position = sliderTarget(draft ?? (media.position ?? 0) * 1000, durationMs);
+  const moving = media.playing && draft === null && previousPosition.current !== null
+    && position >= previousPosition.current && position - previousPosition.current <= 1500;
 
-  // A seek (here or in the player) moves the fill at once instead of sliding it across.
-  if (anchor.state.positionMs !== mediaState.positionMs || anchor.state.updatedAt !== mediaState.updatedAt) {
-    setAnchor({ state: mediaState, jumped: isPositionJump(anchor.state, mediaState) });
-  }
-
-  // Once moved, the fill slides with playback again.
-  useEffect(() => {
-    if (!anchor.jumped) return;
-    const timer = window.setTimeout(() => setAnchor((current) => ({ ...current, jumped: false })), TICK_MS);
-    return () => window.clearTimeout(timer);
-  }, [anchor.jumped]);
-
-  useEffect(() => {
-    setNow(Date.now());
-    if (!playing) return;
-    const timer = window.setInterval(() => setNow(Date.now()), TICK_MS);
-    return () => window.clearInterval(timer);
-  }, [playing, mediaState.updatedAt]);
-
-  if (durationMs <= 0) return null;
-  const position = dragMs ?? Math.min(durationMs, playbackPosition(mediaState, now));
-  const ratio = Math.min(1, Math.max(0, position / durationMs));
-  const style = { "--music-progress": `${(ratio * 100).toFixed(2)}%` } as CSSProperties;
-  const className = [
-    "music-progress",
-    estimated ? "music-progress--estimated" : "",
-    seekable ? "music-progress--seekable" : "",
-    dragMs !== null ? "music-progress--dragging" : "",
-    anchor.jumped || dragMs !== null ? "music-progress--snap" : "",
-  ].filter(Boolean).join(" ");
-
-  const pointerPosition = (event: PointerEvent<HTMLDivElement>) => {
-    const box = event.currentTarget.getBoundingClientRect();
-    return positionAtPointer(event.clientX, box.left, box.width, durationMs);
-  };
-  const seek = (positionMs: number) => onSeek?.(Math.min(durationMs, Math.max(0, positionMs)));
-  const keySeek = (event: KeyboardEvent<HTMLDivElement>) => {
-    const target = { ArrowLeft: position - KEY_STEP_MS, ArrowDown: position - KEY_STEP_MS, ArrowRight: position + KEY_STEP_MS,
-      ArrowUp: position + KEY_STEP_MS, Home: 0, End: durationMs }[event.key];
-    if (target === undefined) return;
-    event.preventDefault();
-    seek(target);
+  const cancel = () => {
+    pointer.current = null;
+    setDraft(null);
   };
 
-  const seekHandlers = seekable ? {
-    role: "slider",
-    tabIndex: 0,
-    "aria-valuetext": `${formatTrackTime(position)} / ${formatTrackTime(durationMs)}`,
-    onPointerDown: (event: PointerEvent<HTMLDivElement>) => {
-      if (event.button !== 0) return;
-      event.preventDefault();
-      // Keeps the drag when the pointer leaves the bar; a pointer already gone cannot be captured.
-      try { event.currentTarget.setPointerCapture(event.pointerId); } catch { /* the drag still works over the bar */ }
-      setDragMs(pointerPosition(event));
-    },
-    onPointerMove: (event: PointerEvent<HTMLDivElement>) => {
-      if (dragMs !== null) setDragMs(pointerPosition(event));
-    },
-    onPointerUp: (event: PointerEvent<HTMLDivElement>) => {
-      if (dragMs === null) return;
-      setDragMs(null);
-      seek(pointerPosition(event));
-    },
-    onPointerCancel: () => setDragMs(null),
-    onKeyDown: keySeek,
-  } : { role: "progressbar" };
+  useLayoutEffect(() => { cancel(); }, [seekable, durationMs]);
+  useLayoutEffect(() => { previousPosition.current = position; }, [position]);
 
-  return (
-    <div className={className} style={style} title={estimated ? t.music.estimatedProgress : undefined}>
-      <div
-        className="music-progress__hit"
-        aria-label={t.music.progress}
-        aria-valuemin={0}
-        aria-valuemax={Math.round(durationMs / 1000)}
-        aria-valuenow={Math.round(position / 1000)}
-        {...seekHandlers}
-      >
-        <div className="music-progress__track">
-          <span className="music-progress__fill" />
-        </div>
-        {seekable && <span className="music-progress__knob" aria-hidden="true" />}
-      </div>
-      <span className="music-progress__time">{formatTrackTime(position)}</span>
-      <span className="music-progress__time music-progress__time--left">{formatTrackTime(durationMs)}</span>
+  const label = formatTrackTime(position) + " / " + formatTrackTime(durationMs);
+  const style = { "--progress-ratio": durationMs > 0 ? position / durationMs : 0 } as CSSProperties;
+
+  return <div className="playerProgress" data-estimated={Boolean(media.estimated)} style={style}>
+    <span className="playerProgressTime">{formatTrackTime(position)}</span>
+    <div className="playerProgressControl" data-moving={moving} data-dragging={draft !== null}
+      title={media.estimated ? "估算进度不可拖动" : undefined}>
+      <div className="playerProgressRail" aria-hidden="true"><div className="playerProgressFill"/></div>
+      {seekable ? <input className="playerProgressInput" type="range" min={0} max={Math.round(durationMs)} step={1}
+        value={position} aria-label="播放进度" aria-valuetext={label}
+        onPointerDown={event=>{
+          if (event.button !== 0 || pointer.current !== null) return;
+          pointer.current = event.pointerId;
+          setDraft(position);
+        }}
+        onChange={event=>{
+          const target = sliderTarget(event.currentTarget.valueAsNumber, durationMs);
+          if (pointer.current !== null) setDraft(target);
+          else onSeek(target);
+        }}
+        onPointerUp={event=>{
+          if (pointer.current !== event.pointerId) return;
+          const target = sliderTarget(event.currentTarget.valueAsNumber, durationMs);
+          cancel();
+          onSeek(target);
+        }}
+        onPointerCancel={event=>{if (pointer.current === event.pointerId) cancel();}}
+        onLostPointerCapture={event=>{if (pointer.current === event.pointerId) cancel();}}
+        onBlur={()=>{if (pointer.current !== null) cancel();}}
+        onKeyDown={event=>{
+          const target = keyboardTarget(event.key, position, durationMs);
+          if (target === undefined) return;
+          event.preventDefault();
+          cancel();
+          onSeek(target);
+        }}/>
+      : <span className="playerProgressReadout" role="progressbar" aria-label="播放进度"
+        aria-valuemin={0} aria-valuemax={Math.round(durationMs)} aria-valuenow={position} aria-valuetext={label}/>}
     </div>
-  );
+    <span className="playerProgressTime playerProgressDuration">{formatTrackTime(durationMs)}</span>
+  </div>;
 }

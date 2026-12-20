@@ -104,12 +104,16 @@ fn clock() -> u128 {
 }
 
 #[tauri::command]
-pub fn codex_configure(window: tauri::WebviewWindow, enabled: bool) -> Result<(), String> {
+pub fn codex_configure(window: tauri::WebviewWindow, enabled: bool, clear_cache: Option<bool>) -> Result<(), String> {
     if window.label() != "settings" { return Err("Unexpected window".into()); }
-    configure(enabled)
+    let dir = event_dir()?;
+    let _guard = crate::agent_cache::lock(&dir)?;
+    configure_inner(enabled && clear_cache != Some(true))?;
+    if clear_cache == Some(true) { crate::agent_cache::clear_locked(&dir)?; }
+    Ok(())
 }
 
-pub fn configure(enabled: bool) -> Result<(), String> {
+fn configure_inner(enabled: bool) -> Result<(), String> {
     let path = config_path()?;
     let (original, mut document) = read_config(&path)?;
     let command = enabled.then(command).transpose()?;
@@ -169,6 +173,7 @@ fn activity_text(value: Option<String>, max: usize) -> Option<String> {
 }
 
 pub fn hook() -> Result<(), String> {
+    let _guard = crate::agent_cache::lock(&event_dir()?)?;
     let path = config_path()?;
     let (_, config) = read_config(&path)?;
     if !configured(&config) { return Ok(()); }

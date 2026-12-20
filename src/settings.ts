@@ -23,7 +23,7 @@ const defaults = {
 const defaultTintColor = "#ffffff";
 export const releaseNavigationOrder = ["todo","music","timer","translation","agent","shelf","clipboard","plugin:island.pomodoro","messages","plugin:island.phone-transfer"];
 export const releaseSettingsTheme = "light";
-export type Settings = typeof defaults & { navigationIconStyle: "classic" | "mac"; liquidTintColor: string; navigationOrder: string[]; hiddenPluginNavigation: string[]; customPanelRoundness: Page[]; hiddenGlass: GlassLayer[] };
+export type Settings = typeof defaults & { liquidTintColor: string; navigationOrder: string[]; hiddenPluginNavigation: string[]; customPanelRoundness: Page[]; hiddenGlass: GlassLayer[] };
 export const fields: Record<keyof typeof defaults, [string, number, number, number]> = {
   categoryEntranceOffset:["白色分类胶囊开始时机（ms）",-600,600,10],
   contentEntrance:["内容入场动画",0,2,1],
@@ -67,9 +67,8 @@ export const fields: Record<keyof typeof defaults, [string, number, number, numb
   audioGlowBlur:["波峰羽化",0,1000,1], audioGlowCoreDensity:["波峰中心强度",0,200,1],
 };
 export function sanitize(value: unknown): Settings {
-  const result: Settings = { ...defaults, navigationIconStyle:"mac", liquidTintColor: defaultTintColor, navigationOrder: [...releaseNavigationOrder], hiddenPluginNavigation: [], customPanelRoundness: [], hiddenGlass: [] };
+  const result: Settings = { ...defaults, liquidTintColor: defaultTintColor, navigationOrder: [...releaseNavigationOrder], hiddenPluginNavigation: [], customPanelRoundness: [], hiddenGlass: [] };
   if (!value || typeof value !== "object") return result;
-  if ((value as Partial<Settings>).navigationIconStyle==="classic") result.navigationIconStyle="classic";
   const order = (value as Partial<Settings>).navigationOrder;
   if (Array.isArray(order)) result.navigationOrder = [...new Set(order.filter(id => typeof id === "string" && /^(?:[a-z]+|plugin:[a-z][a-z0-9.-]{1,63})$/.test(id)))].slice(0,71);
   const hidden = (value as Partial<Settings>).hiddenPluginNavigation;
@@ -120,7 +119,7 @@ export const roundnessKey = (page: Page) => `${page}Roundness` as const;
 export type PreviewTarget = Page | "current" | "animation";
 export const heightKey = (page: Page) => `${page}HeightTier` as const;
 
-export const visiblePages = (settings: Settings) => pages.filter(([page],i) => (settings.navigationMask & (1 << i)) && (page !== "agent" || settings.codexEnabled || settings.claudeEnabled || settings.workbuddyEnabled))
+export const visiblePages = (settings: Settings) => pages.filter((_,i) => settings.navigationMask & (1 << i))
   .sort(([a],[b]) => {
     const index = (id: Page) => { const position=settings.navigationOrder.indexOf(id); return position<0?Infinity:position; };
     return index(a)-index(b) || 0;

@@ -3,27 +3,11 @@ import { useLayoutEffect,useRef,useState,type CSSProperties,type ReactNode } fro
 
 import { categoryPaging } from "./categoryPaging";
 
-const categoryIcons = new Map<string, ReactNode>([
-  ["todo", <><circle cx="7" cy="12" r="5"/><path d="m5 12 1.4 1.4 2.7-2.8M15 9h6m-6 6h4"/></>],
-  ["music", <><path d="M10 17V6l9-2v6l-3 .7"/><ellipse cx="7" cy="17.5" rx="3" ry="2.5" fill="currentColor" stroke="none"/></>],
-  ["timer", <><circle cx="12" cy="14" r="7.5"/><path d="M10 2.5h4M12 3v3.5m0 7.5 2.6-3"/></>],
-  ["translation", <path d="M2 7h10M7 4v3M4 8c1 4 4 7 8 8M10 8c-.9 4-4 7-8 9m11 3 4.5-10L22 20m-7.4-3.5h5.8"/>],
-  ["agent", <><path d="M14.5 5H6a3 3 0 0 0-3 3v6a3 3 0 0 0 3 3v3l4-3h6a3 3 0 0 0 3-3v-3"/><path d="M19 2.5 20 5l2.5 1L20 7l-1 2.5L18 7l-2.5-1L18 5Z" fill="currentColor" stroke="none"/></>],
-  ["shelf", <path d="M12 3v10m-4-4 4 4 4-4M3.5 14v4a2 2 0 0 0 2 2h13a2 2 0 0 0 2-2v-4"/>],
-  ["clipboard", <path d="M8 5H6a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2M8 7V4h2a2 2 0 1 1 4 0h2v3Z"/>],
-]);
-
-export function CategoryGlyph({id}:{id:string}) {
-  const glyph=categoryIcons.get(id);
-  return glyph?<svg className="categoryGlyph" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor"
-    strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{glyph}</svg>:null;
-}
-
 type Category = {id:string;label:string;icon:ReactNode};
 type Paging = { page:number; outgoing:number|null; target:number; manual:boolean };
 const navigate = (page:number):Paging => ({page,outgoing:null,target:page,manual:false});
 
-export function CategoryBar({categories,selected,choose,iconStyle="classic"}:{iconStyle?:"classic"|"mac";categories:Category[];selected:string;choose:(id:string)=>void}) {
+export function CategoryBar({categories,selected,choose}:{categories:Category[];selected:string;choose:(id:string)=>void}) {
   const nav=useRef<HTMLElement>(null);
   const measure=useRef<HTMLDivElement>(null);
   const [width,setWidth]=useState(275);
@@ -88,11 +72,11 @@ export function CategoryBar({categories,selected,choose,iconStyle="classic"}:{ic
   }
 
   function button(category:Category) {
-    const glyph=categoryIcons.has(category.id);
+    const glyph=macNavigationGlyph(category.id);
     return <button key={category.id} type="button" aria-label={category.label}
-      data-category={glyph?category.id:undefined} data-nav-id={category.id}
+      data-category={category.id.startsWith("plugin:")?undefined:category.id} data-nav-id={category.id}
       aria-pressed={selected===category.id} onClick={()=>choose(category.id)}>
-      {(iconStyle==="mac"?macNavigationGlyph(category.id):null) ?? (glyph?<CategoryGlyph id={category.id}/>:category.icon)}
+      {glyph ?? category.icon}
       <span className="categoryName" aria-hidden="true">{category.label}</span>
     </button>;
   }

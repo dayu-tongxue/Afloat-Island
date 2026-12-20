@@ -1,22 +1,22 @@
 [
   {
-    "file": "Island-Rebuild-Phone-Transfer-1.0.4.island-plugin",
-    "package_sha256": "d232360b9dafd517fe70695a1499bc970e94948e59e7c61a86e85d564b929e55",
+    "file": "Island-Rebuild-Phone-Transfer-1.0.5.island-plugin",
+    "package_sha256": "73784fc7a4cb5de67cad52d7585574479eaea1d418a8bc98f01c934ab520da2d",
     "manifest": {
-      "worker_sha256": "241b16648aad679df13f43e2958b02e6283f5eb03d9cfa6e16b3b9a5ca491882",
-      "version": "1.0.4",
-      "arch": "x86_64",
-      "api": 1,
-      "safari_sha256": "441374d1a6a51de87fcaef45ab4f79cec102a20fd08ca6731ca4299b779e4850",
-      "id": "island.phone-transfer",
-      "kind": "native",
-      "desktop_sha256": "2b1757007d023a144168fe1af5ea5eb619eb9ddf6f9fda334ab638f70509acb1",
       "capabilities": [
         "phone-transfer.lan"
-      ]
+      ],
+      "desktop_sha256": "6238bdd0233ee0f6e1afb1815e76120a0fab4081ad4e3caa44cd641a5d9ec3bb",
+      "id": "island.phone-transfer",
+      "kind": "native",
+      "worker_sha256": "3817d0dd00bfbee81c8e0dbd9c70fe641ed51142f3edb1f557f6b27cea9c0621",
+      "arch": "x86_64",
+      "version": "1.0.5",
+      "api": 1,
+      "safari_sha256": "eea26a19c3f5f6c0c54e54cd930ffc6ea094ac7c1cc8db215bdeff099a11b677"
     },
-    "build": "cargo build --locked --offline --release --target x86_64-pc-windows-msvc --features phone-worker --bin island-phone-transfer --bin island-translation",
-    "source": "6.1.6 source; Cargo.lock; plugins/island.phone-transfer or plugins/island.translation"
+    "build": "cargo build --locked --release --target x86_64-pc-windows-msvc --features phone-worker --bin island-phone-transfer",
+    "source": "6.1.8 source; Cargo.lock; plugins/island.phone-transfer"
   },
   {
     "file": "Island-Rebuild-DeepSeek-Translation-1.0.3.island-plugin",
@@ -35,6 +35,6 @@
       "kind": "native"
     },
     "build": "cargo build --locked --offline --release --target x86_64-pc-windows-msvc --features phone-worker --bin island-phone-transfer --bin island-translation",
-    "source": "6.1.6 source; Cargo.lock; plugins/island.phone-transfer or plugins/island.translation"
+    "source": "6.1.6 source; Cargo.lock; src-tauri/src/bin/island-translation.rs; plugins/island.translation"
   }
 ]

@@ -37,6 +37,17 @@ jobs:
           $version=(Get-Content package.json -Raw | ConvertFrom-Json).version
           git archive --format=zip --output="release-output/Afloat-Island-$version-GitHub-Source.zip" HEAD
           if ($LASTEXITCODE -ne 0) { throw 'Source archive failed' }
+          $sourceRecords = Get-Content release-sources/SHA256SUMS.txt
+          foreach ($record in $sourceRecords) {
+            $hash, $name = $record -split '  ', 2
+            $source = Join-Path release-sources $name
+            if (!(Test-Path -LiteralPath $source) -or (Get-FileHash -LiteralPath $source).Hash -ne $hash) {
+              throw "Native corresponding source checksum mismatch: $name"
+            }
+            Copy-Item -LiteralPath $source -Destination release-output/
+          }
+          if (@(Get-ChildItem release-output -Filter '*Corresponding-Source.zip').Count -ne 2) { throw 'Native corresponding sources missing' }
+          Copy-Item "docs/GITHUB-RELEASE-$version.md" release-output/
           Get-ChildItem release-output -File | ForEach-Object { (Get-FileHash $_.FullName).Hash + '  ' + $_.Name } | Set-Content release-output/SHA256SUMS.txt
       - uses: actions/upload-artifact@v4
         with:
@@ -56,4 +67,13 @@ jobs:
       - shell: pwsh
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release create "${{ github.ref_name }}" --repo "${{ github.repository }}" --draft --generate-notes release-output/*
+          RELEASE_TAG: ${{ github.ref_name }}
+          RELEASE_REPO: ${{ github.repository }}
+        run: |
+          $version = $env:RELEASE_TAG.TrimStart('v')
+          $notes = "release-output/GITHUB-RELEASE-$version.md"
+          if (!(Test-Path -LiteralPath $notes)) { throw 'Release notes do not match tag' }
+          $assets = @(Get-ChildItem release-output -File | ForEach-Object FullName)
+          gh release create $env:RELEASE_TAG --repo $env:RELEASE_REPO --draft --prerelease --title "Afloat Island $env:RELEASE_TAG Beta" --notes-file $notes @assets
+          if ($LASTEXITCODE -ne 0) { throw 'Draft release creation failed' }
+

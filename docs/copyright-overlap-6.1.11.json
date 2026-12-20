@@ -1,0 +1,2901 @@
+{
+  "version": "6.1.11",
+  "date": "2026-12-19",
+  "method": "Exact contiguous 40 lexical token windows; comments and strings included; distinct windows and longest exact run, no similarity percentage, no legal finding. All pairs with >=1 run listed.",
+  "projectFiles": [
+    "src/AboutSettings.tsx",
+    "src/AgentProviderIcon.tsx",
+    "src/capsule.ts",
+    "src/captureClock.ts",
+    "src/CategoryBar.tsx",
+    "src/categoryPaging.ts",
+    "src/codexEvents.ts",
+    "src/codexNotices.ts",
+    "src/CodexPanel.tsx",
+    "src/CodexQuota.tsx",
+    "src/diagnostics.ts",
+    "src/dropQueue.ts",
+    "src/ExternalPluginPage.tsx",
+    "src/GlassLayerInspector.tsx",
+    "src/glassLayers.ts",
+    "src/GlassMaterial.tsx",
+    "src/idleCapsule.ts",
+    "src/IslandControls.tsx",
+    "src/LibraryPanels.tsx",
+    "src/LiquidBackdrop.tsx",
+    "src/liquidRange.ts",
+    "src/MacNavigationGlyph.tsx",
+    "src/Mail.tsx",
+    "src/MailReader.tsx",
+    "src/main.tsx",
+    "src/media.ts",
+    "src/Messages.tsx",
+    "src/motion.ts",
+    "src/musicPositionAnchor.ts",
+    "src/MusicProgress.css",
+    "src/MusicProgress.tsx",
+    "src/musicProgressState.ts",
+    "src/MusicSettings.tsx",
+    "src/musicTrackTime.ts",
+    "src/navigationOrder.ts",
+    "src/NavigationSettings.tsx",
+    "src/outline.ts",
+    "src/pairingQr.ts",
+    "src/panelSize.ts",
+    "src/PhonePluginFrame.tsx",
+    "src/PhoneTransfer.tsx",
+    "src/playbackGeometry.ts",
+    "src/PlaybackIcon.tsx",
+    "src/pluginCapsule.ts",
+    "src/pluginHealth.ts",
+    "src/PluginHealthCards.tsx",
+    "src/Plugins.tsx",
+    "src/pointer.ts",
+    "src/Pomodoro.tsx",
+    "src/popupMotion.ts",
+    "src/position.ts",
+    "src/QuickNotes.tsx",
+    "src/quotaDisplay.ts",
+    "src/RoundnessControl.tsx",
+    "src/scrollbar.css",
+    "src/scrollFade.d.ts",
+    "src/scrollFade.js",
+    "src/settings.ts",
+    "src/SettingsWindow.tsx",
+    "src/ShelfName.tsx",
+    "src/shelfPresentation.ts",
+    "src/ShortcutSettings.tsx",
+    "src/style.css",
+    "src/taskData.ts",
+    "src/taskPreferences.ts",
+    "src/tasks.ts",
+    "src/TaskSettings.tsx",
+    "src/TimerIcon.tsx",
+    "src/timerLayout.ts",
+    "src/TimerPanel.tsx",
+    "src/timerPeek.ts",
+    "src/TodoPanel.tsx",
+    "src/ToolPanels.tsx",
+    "src/TranslationPlugin.tsx",
+    "src/useBottomFade.ts",
+    "src/visual.ts",
+    "src/vite-env.d.ts",
+    "src/waves.ts",
+    "src/wechatRules.ts",
+    "src/WorkBuddy.tsx",
+    "src/workbuddyTracking.ts",
+    "src-tauri/src/agent_cache.rs",
+    "src-tauri/src/backdrop.rs",
+    "src-tauri/src/bin/island-phone-transfer.rs",
+    "src-tauri/src/bin/island-translation.rs",
+    "src-tauri/src/bundled_plugins.rs",
+    "src-tauri/src/claude.rs",
+    "src-tauri/src/codex_desktop.rs",
+    "src-tauri/src/codex_link.rs",
+    "src-tauri/src/codex_usage.rs",
+    "src-tauri/src/data_dir.rs",
+    "src-tauri/src/desktop_settings.rs",
+    "src-tauri/src/diagnostics.rs",
+    "src-tauri/src/library.rs",
+    "src-tauri/src/mail/reader.rs",
+    "src-tauri/src/mail.rs",
+    "src-tauri/src/main.rs",
+    "src-tauri/src/media.rs",
+    "src-tauri/src/media_timeline.rs",
+    "src-tauri/src/messages.rs",
+    "src-tauri/src/module_recovery.rs",
+    "src-tauri/src/network_traffic.rs",
+    "src-tauri/src/note_drop.rs",
+    "src-tauri/src/page_plugins.rs",
+    "src-tauri/src/page_plugin_bridge.js",
+    "src-tauri/src/phone_engine.rs",
+    "src-tauri/src/phone_network.rs",
+    "src-tauri/src/phone_package.rs",
+    "src-tauri/src/phone_random.rs",
+    "src-tauri/src/phone_receipts.rs",
+    "src-tauri/src/phone_transfer.html",
+    "src-tauri/src/phone_transfer.rs",
+    "src-tauri/src/phone_worker_host.rs",
+    "src-tauri/src/plugins.rs",
+    "src-tauri/src/pomodoro.rs",
+    "src-tauri/src/shelf_icon.rs",
+    "src-tauri/src/shortcuts.rs",
+    "src-tauri/src/task_export.rs",
+    "src-tauri/src/translation_plugin.rs",
+    "src-tauri/src/wechat_signals.rs",
+    "src-tauri/src/workbuddy.rs",
+    "src-tauri/nsis/installer-hooks.nsh",
+    "src-tauri/nsis/startup.nsh",
+    "src-tauri/nsis/upgrade.nsh",
+    "src-tauri/tests/phone_worker.rs",
+    "plugins/afloat-tools.link-collector/index.html",
+    "plugins/afloat-tools.network-traffic/index.html",
+    "plugins/island.phone-transfer/desktop.html",
+    "plugins/island.phone-transfer/safari.html",
+    "plugins/pack.mjs",
+    "plugin-dev/build-phone-page.mjs",
+    "plugin-dev/capsule-example/index.html",
+    "plugin-dev/link-collector/index.html",
+    "plugin-dev/network-traffic/index.html",
+    "plugin-dev/pack-page.mjs",
+    "plugin-dev/page-template/index.html",
+    "plugin-dev/phone-desktop.tsx",
+    "scripts/build-installer.ps1",
+    "scripts/check-dev.ps1",
+    "scripts/generate-original-icons.ps1",
+    "scripts/media-capsule-regression.mjs",
+    "scripts/new-developer-key.ps1",
+    "scripts/sign-phone-package.ps1",
+    "scripts/update-plugin-icons.mjs",
+    "captureClock.test.mjs",
+    "codex-activity.test.mjs",
+    "codex-notices.test.mjs",
+    "codex-quota.test.mjs",
+    "codex-settings.test.mjs",
+    "drop-browser.jsx",
+    "drop-browser.mjs",
+    "drop602.test.mjs",
+    "drop603.test.mjs",
+    "fresh-defaults.test.mjs",
+    "glassLayers.test.mjs",
+    "idleCapsule.test.mjs",
+    "index.html",
+    "motion.test.mjs",
+    "music-progress.test.mjs",
+    "playbackGeometry.test.mjs",
+    "pointer.test.mjs",
+    "qq-notice-baseline.test.mjs",
+    "scrollbar-browser.js",
+    "scrollbar-browser.mjs",
+    "settings-navigation.test.mjs",
+    "shelfPresentation.test.mjs",
+    "task-recovery.test.mjs",
+    "tasks.test.mjs",
+    "timerLayout.test.mjs",
+    "timerPeek.test.mjs",
+    "todoRecords.test.mjs",
+    "translation-browser.jsx",
+    "translation-browser.mjs",
+    "wechatRules.test.mjs",
+    "workbuddy-tracking.test.mjs",
+    "src-tauri/build.rs"
+  ],
+  "results": [
+    {
+      "name": "Fly Island v3.2.7",
+      "revision": "379e3b61764482092ad161788046c8d1a10d8755",
+      "files": 1068,
+      "matches": [
+        {
+          "file": "src-tauri/src/media_timeline.rs",
+          "upstreamFile": "src-tauri/src/media_control/timeline.rs",
+          "distinctWindows": 2272,
+          "longestTokens": 1217,
+          "ranges": [
+            {
+              "tokens": 1217,
+              "localLines": [
+                156,
+                238
+              ],
+              "upstreamLines": [
+                153,
+                235
+              ]
+            },
+            {
+              "tokens": 1133,
+              "localLines": [
+                20,
+                151
+              ],
+              "upstreamLines": [
+                17,
+                148
+              ]
+            }
+          ]
+        },
+        {
+          "file": "src/MusicProgress.tsx",
+          "upstreamFile": "src/features/media/MusicProgress.tsx",
+          "distinctWindows": 1044,
+          "longestTokens": 974,
+          "ranges": [
+            {
+              "tokens": 974,
+              "localLines": [
+                32,
+                123
+              ],
+              "upstreamLines": [
+                30,
+                121
+              ]
+            },
+            {
+              "tokens": 108,
+              "localLines": [
+                9,
+                25
+              ],
+              "upstreamLines": [
+                7,
+                23
+              ]
+            },
+            {
+              "tokens": 79,
+              "localLines": [
+                26,
+                32
+              ],
+              "upstreamLines": [
+                24,
+                30
+              ]
+            }
+          ]
+        },
+        {
+          "file": "src/MusicProgress.css",
+          "upstreamFile": "src/features/media/MusicProgress.css",
+          "distinctWindows": 577,
+          "longestTokens": 544,
+          "ranges": [
+            {
+              "tokens": 544,
+              "localLines": [
+                21,
+                96
+              ],
+              "upstreamLines": [
+                17,
+                92
+              ]
+            },
+            {
+              "tokens": 95,
+              "localLines": [
+                8,
+                20
+              ],
+              "upstreamLines": [
+                5,
+                17
+              ]
+            },
+            {
+              "tokens": 55,
+              "localLines": [
+                103,
+                113
+              ],
+              "upstreamLines": [
+                93,
+                103
+              ]
+            }
+          ]
+        },
+        {
+          "file": "src/musicPositionAnchor.ts",
+          "upstreamFile": "src/features/media/positionAnchor.ts",
+          "distinctWindows": 377,
+          "longestTokens": 416,
+          "ranges": [
+            {
+              "tokens": 416,
+              "localLines": [
+                21,
+                51
+              ],
+              "upstreamLines": [
+                18,
+                48
+              ]
+            }
+          ]
+        },
+        {
+          "file": "src/musicTrackTime.ts",
+          "upstreamFile": "src/features/media/trackTime.ts",
+          "distinctWindows": 106,
+          "longestTokens": 145,
+          "ranges": [
+            {
+              "tokens": 145,
+              "localLines": [
+                4,
+                11
+              ],
+              "upstreamLines": [
+                1,
+                8
+              ]
+            }
+          ]
+        },
+        {
+          "file": "plugins/island.phone-transfer/desktop.html",
+          "upstreamFile": "src/features/media/MusicPlayerPanel.css",
+          "distinctWindows": 1,
+          "longestTokens": 54,
+          "ranges": [
+            {
+              "tokens": 54,
+              "localLines": [
+                148,
+                148
+              ],
+              "upstreamLines": [
+                204,
+                204
+              ]
+            },
+            {
+              "tokens": 54,
+              "localLines": [
+                148,
+                148
+              ],
+              "upstreamLines": [
+                204,
+                204
+              ]
+            },
+            {
+              "tokens": 54,
+              "localLines": [
+                148,
+                148
+              ],
+              "upstreamLines": [
+                204,
+                204
+              ]
+            },
+            {
+              "tokens": 54,
+              "localLines": [
+                148,
+                148
+              ],
+              "upstreamLines": [
+                204,
+                204
+              ]
+            },
+            {
+              "tokens": 54,
+              "localLines": [
+                148,
+                148
+              ],
+              "upstreamLines": [
+                204,
+                204
+              ]
+            },
+            {
+              "tokens": 54,
+              "localLines": [
+                148,
+                148
+              ],
+              "upstreamLines": [
+                204,
+                204
+              ]
+            },
+            {
+              "tokens": 54,
+              "localLines": [
+                148,
+                148
+              ],
+              "upstreamLines": [
+                204,
+                204
+              ]
+            },
+            {
+              "tokens": 54,
+              "localLines": [
+                148,
+                148
+              ],
+              "upstreamLines": [
+                204,
+                204
+              ]
+            }
+          ]
+        },
+        {
+          "file": "src-tauri/src/library.rs",
+          "upstreamFile": "src-tauri/src/media_plugins/tests.rs",
+          "distinctWindows": 12,
+          "longestTokens": 51,
+          "ranges": [
+            {
+              "tokens": 51,
+              "localLines": [
+                1130,
+                1131
+              ],
+              "upstreamLines": [
+                6,
+                7
+              ]
+            }
+          ]
+        },
+        {
+          "file": "src-tauri/src/shelf_icon.rs",
+          "upstreamFile": "src-tauri/src/win32/icon.rs",
+          "distinctWindows": 1,
+          "longestTokens": 40,
+          "ranges": [
+            {
+              "tokens": 40,
+              "localLines": [
+                2,
+                5
+              ],
+              "upstreamLines": [
+                3,
+                11
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Fly Island v3.5.0",
+      "revision": "874091b8fd50b2931b589cf16dc79181fd3a7c11",
+      "files": 1717,
+      "matches": [
+        {
+          "file": "src-tauri/src/media_timeline.rs",
+          "upstreamFile": "src-tauri/src/media_control/timeline.rs",
+          "distinctWindows": 2272,
+          "longestTokens": 1217,
+          "ranges": [
+            {
+              "tokens": 1217,
+              "localLines": [
+                156,
+                238
+              ],
+              "upstreamLines": [
+                153,
+                235
+              ]
+            },
+            {
+              "tokens": 1133,
+              "localLines": [
+                20,
+                151
+              ],
+              "upstreamLines": [
+                17,
+                148
+              ]
+            }
+          ]
+        },
+        {
+          "file": "src/MusicProgress.tsx",
+          "upstreamFile": "src/features/media/MusicProgress.tsx",
+          "distinctWindows": 1044,
+          "longestTokens": 974,
+          "ranges": [
+            {
+              "tokens": 974,
+              "localLines": [
+                32,
+                123
+              ],
+              "upstreamLines": [
+                30,
+                121
+              ]
+            },
+            {
+              "tokens": 108,
+              "localLines": [
+                9,
+                25
+              ],
+              "upstreamLines": [
+                7,
+                23
+              ]
+            },
+            {
+              "tokens": 79,
+              "localLines": [
+                26,
+                32
+              ],
+              "upstreamLines": [
+                24,
+                30
+              ]
+            }
+          ]
+        },
+        {
+          "file": "src/MusicProgress.css",
+          "upstreamFile": "src/features/media/MusicProgress.css",
+          "distinctWindows": 577,
+          "longestTokens": 544,
+          "ranges": [
+            {
+              "tokens": 544,
+              "localLines": [
+                21,
+                96
+              ],
+              "upstreamLines": [
+                17,
+                92
+              ]
+            },
+            {
+              "tokens": 95,
+              "localLines": [
+                8,
+                20
+              ],
+              "upstreamLines": [
+                5,
+                17
+              ]
+            },
+            {
+              "tokens": 55,
+              "localLines": [
+                103,
+                113
+              ],
+              "upstreamLines": [
+                93,
+                103
+              ]
+            }
+          ]
+        },
+        {
+          "file": "src/musicPositionAnchor.ts",
+          "upstreamFile": "src/features/media/positionAnchor.ts",
+          "distinctWindows": 377,
+          "longestTokens": 416,
+          "ranges": [
+            {
+              "tokens": 416,
+              "localLines": [
+                21,
+                51
+              ],
+              "upstreamLines": [
+                18,
+                48
+              ]
+            }
+          ]
+        },
+        {
+          "file": "src/musicTrackTime.ts",
+          "upstreamFile": "src/features/media/trackTime.ts",
+          "distinctWindows": 106,
+          "longestTokens": 145,
+          "ranges": [
+            {
+              "tokens": 145,
+              "localLines": [
+                4,
+                11
+              ],
+              "upstreamLines": [
+                1,
+                8
+              ]
+            }
+          ]
+        },
+        {
+          "file": "src-tauri/src/translation_plugin.rs",
+          "upstreamFile": "src-tauri/src/config_transfer/transaction.rs",
+          "distinctWindows": 28,
+          "longestTokens": 67,
+          "ranges": [
+            {
+              "tokens": 67,
+              "localLines": [
+                62,
+                63
+              ],
+              "upstreamLines": [
+                40,
+                44
+              ]
+            }
+          ]
+        },
+        {
+          "file": "src-tauri/src/diagnostics.rs",
+          "upstreamFile": "src-tauri/src/config_transfer/transaction.rs",
+          "distinctWindows": 27,
+          "longestTokens": 66,
+          "ranges": [
+            {
+              "tokens": 66,
+              "localLines": [
+                80,
+                80
+              ],
+              "upstreamLines": [
+                41,
+                44
+              ]
+            }
+          ]
+        },
+        {
+          "file": "src-tauri/src/phone_package.rs",
+          "upstreamFile": "src-tauri/src/config_transfer/transaction.rs",
+          "distinctWindows": 20,
+          "longestTokens": 59,
+          "ranges": [
+            {
+              "tokens": 59,
+              "localLines": [
+                295,
+                298
+              ],
+              "upstreamLines": [
+                41,
+                44
+              ]
+            }
+          ]
+        },
+        {
+          "file": "plugins/island.phone-transfer/desktop.html",
+          "upstreamFile": "src/features/media/MusicPlayerPanel.css",
+          "distinctWindows": 1,
+          "longestTokens": 54,
+          "ranges": [
+            {
+              "tokens": 54,
+              "localLines": [
+                148,
+                148
+              ],
+              "upstreamLines": [
+                204,
+                204
+              ]
+            },
+            {
+              "tokens": 54,
+              "localLines": [
+                148,
+                148
+              ],
+              "upstreamLines": [
+                204,
+                204
+              ]
+            },
+            {
+              "tokens": 54,
+              "localLines": [
+                148,
+                148
+              ],
+              "upstreamLines": [
+                204,
+                204
+              ]
+            },
+            {
+              "tokens": 54,
+              "localLines": [
+                148,
+                148
+              ],
+              "upstreamLines": [
+                204,
+                204
+              ]
+            },
+            {
+              "tokens": 54,
+              "localLines": [
+                148,
+                148
+              ],
+              "upstreamLines": [
+                204,
+                204
+              ]
+            },
+            {
+              "tokens": 54,
+              "localLines": [
+                148,
+                148
+              ],
+              "upstreamLines": [
+                204,
+                204
+              ]
+            },
+            {
+              "tokens": 54,
+              "localLines": [
+                148,
+                148
+              ],
+              "upstreamLines": [
+                204,
+                204
+              ]
+            },
+            {
+              "tokens": 54,
+              "localLines": [
+                148,
+                148
+              ],
+              "upstreamLines": [
+                204,
+                204
+              ]
+            }
+          ]
+        },
+        {
+          "file": "src-tauri/src/library.rs",
+          "upstreamFile": "src-tauri/src/media_plugins/tests.rs",
+          "distinctWindows": 12,
+          "longestTokens": 51,
+          "ranges": [
+            {
+              "tokens": 51,
+              "localLines": [
+                1130,
+                1131
+              ],
+              "upstreamLines": [
+                6,
+                7
+              ]
+            }
+          ]
+        },
+        {
+          "file": "plugins/island.phone-transfer/desktop.html",
+          "upstreamFile": "src/features/screenshot/annotations.ts",
+          "distinctWindows": 1,
+          "longestTokens": 51,
+          "ranges": [
+            {
+              "tokens": 51,
+              "localLines": [
+                148,
+                148
+              ],
+              "upstreamLines": [
+                317,
+                317
+              ]
+            },
+            {
+              "tokens": 51,
+              "localLines": [
+                148,
+                148
+              ],
+              "upstreamLines": [
+                317,
+                317
+              ]
+            },
+            {
+              "tokens": 51,
+              "localLines": [
+                148,
+                148
+              ],
+              "upstreamLines": [
+                317,
+                317
+              ]
+            },
+            {
+              "tokens": 51,
+              "localLines": [
+                148,
+                148
+              ],
+              "upstreamLines": [
+                317,
+                317
+              ]
+            },
+            {
+              "tokens": 50,
+              "localLines": [
+                148,
+                148
+              ],
+              "upstreamLines": [
+                317,
+                317
+              ]
+            },
+            {
+              "tokens": 50,
+              "localLines": [
+                148,
+                148
+              ],
+              "upstreamLines": [
+                317,
+                317
+              ]
+            },
+            {
+              "tokens": 49,
+              "localLines": [
+                148,
+                148
+              ],
+              "upstreamLines": [
+                317,
+                317
+              ]
+            },
+            {
+              "tokens": 49,
+              "localLines": [
+                148,
+                148
+              ],
+              "upstreamLines": [
+                317,
+                317
+              ]
+            }
+          ]
+        },
+        {
+          "file": "src-tauri/src/phone_package.rs",
+          "upstreamFile": "plugins/minimax/src/hooks.rs",
+          "distinctWindows": 7,
+          "longestTokens": 46,
+          "ranges": [
+            {
+              "tokens": 46,
+              "localLines": [
+                184,
+                187
+              ],
+              "upstreamLines": [
+                154,
+                157
+              ]
+            }
+          ]
+        },
+        {
+          "file": "src-tauri/src/library.rs",
+          "upstreamFile": "src-tauri/src/screenshot/capture.rs",
+          "distinctWindows": 3,
+          "longestTokens": 42,
+          "ranges": [
+            {
+              "tokens": 42,
+              "localLines": [
+                652,
+                654
+              ],
+              "upstreamLines": [
+                244,
+                246
+              ]
+            }
+          ]
+        },
+        {
+          "file": "src-tauri/src/shelf_icon.rs",
+          "upstreamFile": "src-tauri/src/win32/gdi_capture.rs",
+          "distinctWindows": 2,
+          "longestTokens": 41,
+          "ranges": [
+            {
+              "tokens": 41,
+              "localLines": [
+                61,
+                64
+              ],
+              "upstreamLines": [
+                127,
+                135
+              ]
+            }
+          ]
+        },
+        {
+          "file": "src-tauri/src/shelf_icon.rs",
+          "upstreamFile": "src-tauri/src/win32/icon.rs",
+          "distinctWindows": 1,
+          "longestTokens": 40,
+          "ranges": [
+            {
+              "tokens": 40,
+              "localLines": [
+                2,
+                5
+              ],
+              "upstreamLines": [
+                3,
+                11
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "岛仔",
+      "revision": "1dfb829a11cad007fb1f6ae86f68c64437a10826",
+      "files": 225,
+      "matches": [
+        {
+          "file": "plugins/island.phone-transfer/desktop.html",
+          "upstreamFile": "src/calendar.rs",
+          "distinctWindows": 1,
+          "longestTokens": 54,
+          "ranges": [
+            {
+              "tokens": 54,
+              "localLines": [
+                148,
+                148
+              ],
+              "upstreamLines": [
+                32,
+                32
+              ]
+            },
+            {
+              "tokens": 54,
+              "localLines": [
+                148,
+                148
+              ],
+              "upstreamLines": [
+                32,
+                32
+              ]
+            },
+            {
+              "tokens": 54,
+              "localLines": [
+                148,
+                148
+              ],
+              "upstreamLines": [
+                32,
+                32
+              ]
+            },
+            {
+              "tokens": 54,
+              "localLines": [
+                148,
+                148
+              ],
+              "upstreamLines": [
+                32,
+                32
+              ]
+            },
+            {
+              "tokens": 54,
+              "localLines": [
+                148,
+                148
+              ],
+              "upstreamLines": [
+                32,
+                32
+              ]
+            },
+            {
+              "tokens": 54,
+              "localLines": [
+                148,
+                148
+              ],
+              "upstreamLines": [
+                32,
+                32
+              ]
+            },
+            {
+              "tokens": 54,
+              "localLines": [
+                148,
+                148
+              ],
+              "upstreamLines": [
+                32,
+                32
+              ]
+            },
+            {
+              "tokens": 54,
+              "localLines": [
+                148,
+                148
+              ],
+              "upstreamLines": [
+                32,
+                32
+              ]
+            }
+          ]
+        },
+        {
+          "file": "plugins/island.phone-transfer/desktop.html",
+          "upstreamFile": "src/mail.rs",
+          "distinctWindows": 1,
+          "longestTokens": 54,
+          "ranges": [
+            {
+              "tokens": 54,
+              "localLines": [
+                148,
+                148
+              ],
+              "upstreamLines": [
+                24,
+                24
+              ]
+            },
+            {
+              "tokens": 54,
+              "localLines": [
+                148,
+                148
+              ],
+              "upstreamLines": [
+                24,
+                24
+              ]
+            },
+            {
+              "tokens": 54,
+              "localLines": [
+                148,
+                148
+              ],
+              "upstreamLines": [
+                24,
+                24
+              ]
+            },
+            {
+              "tokens": 54,
+              "localLines": [
+                148,
+                148
+              ],
+              "upstreamLines": [
+                24,
+                24
+              ]
+            },
+            {
+              "tokens": 54,
+              "localLines": [
+                148,
+                148
+              ],
+              "upstreamLines": [
+                24,
+                24
+              ]
+            },
+            {
+              "tokens": 54,
+              "localLines": [
+                148,
+                148
+              ],
+              "upstreamLines": [
+                24,
+                24
+              ]
+            },
+            {
+              "tokens": 54,
+              "localLines": [
+                148,
+                148
+              ],
+              "upstreamLines": [
+                24,
+                24
+              ]
+            },
+            {
+              "tokens": 54,
+              "localLines": [
+                148,
+                148
+              ],
+              "upstreamLines": [
+                24,
+                24
+              ]
+            }
+          ]
+        },
+        {
+          "file": "plugins/island.phone-transfer/desktop.html",
+          "upstreamFile": "src/pages.rs",
+          "distinctWindows": 1,
+          "longestTokens": 54,
+          "ranges": [
+            {
+              "tokens": 54,
+              "localLines": [
+                148,
+                148
+              ],
+              "upstreamLines": [
+                1400,
+                1400
+              ]
+            },
+            {
+              "tokens": 54,
+              "localLines": [
+                148,
+                148
+              ],
+              "upstreamLines": [
+                1400,
+                1400
+              ]
+            },
+            {
+              "tokens": 54,
+              "localLines": [
+                148,
+                148
+              ],
+              "upstreamLines": [
+                1400,
+                1400
+              ]
+            },
+            {
+              "tokens": 54,
+              "localLines": [
+                148,
+                148
+              ],
+              "upstreamLines": [
+                1400,
+                1400
+              ]
+            },
+            {
+              "tokens": 54,
+              "localLines": [
+                148,
+                148
+              ],
+              "upstreamLines": [
+                1400,
+                1400
+              ]
+            },
+            {
+              "tokens": 54,
+              "localLines": [
+                148,
+                148
+              ],
+              "upstreamLines": [
+                1400,
+                1400
+              ]
+            },
+            {
+              "tokens": 54,
+              "localLines": [
+                148,
+                148
+              ],
+              "upstreamLines": [
+                1400,
+                1400
+              ]
+            },
+            {
+              "tokens": 54,
+              "localLines": [
+                148,
+                148
+              ],
+              "upstreamLines": [
+                1400,
+                1400
+              ]
+            }
+          ]
+        },
+        {
+          "file": "plugins/island.phone-transfer/desktop.html",
+          "upstreamFile": "src/quota_ui.rs",
+          "distinctWindows": 1,
+          "longestTokens": 54,
+          "ranges": [
+            {
+              "tokens": 54,
+              "localLines": [
+                148,
+                148
+              ],
+              "upstreamLines": [
+                1492,
+                1492
+              ]
+            },
+            {
+              "tokens": 54,
+              "localLines": [
+                148,
+                148
+              ],
+              "upstreamLines": [
+                1492,
+                1492
+              ]
+            },
+            {
+              "tokens": 54,
+              "localLines": [
+                148,
+                148
+              ],
+              "upstreamLines": [
+                1492,
+                1492
+              ]
+            },
+            {
+              "tokens": 54,
+              "localLines": [
+                148,
+                148
+              ],
+              "upstreamLines": [
+                1492,
+                1492
+              ]
+            },
+            {
+              "tokens": 54,
+              "localLines": [
+                148,
+                148
+              ],
+              "upstreamLines": [
+                1492,
+                1492
+              ]
+            },
+            {
+              "tokens": 54,
+              "localLines": [
+                148,
+                148
+              ],
+              "upstreamLines": [
+                1492,
+                1492
+              ]
+            },
+            {
+              "tokens": 54,
+              "localLines": [
+                148,
+                148
+              ],
+              "upstreamLines": [
+                1492,
+                1492
+              ]
+            },
+            {
+              "tokens": 54,
+              "localLines": [
+                148,
+                148
+              ],
+              "upstreamLines": [
+                1492,
+                1492
+              ]
+            }
+          ]
+        },
+        {
+          "file": "src-tauri/src/library.rs",
+          "upstreamFile": "src/smtc.rs",
+          "distinctWindows": 17,
+          "longestTokens": 53,
+          "ranges": [
+            {
+              "tokens": 53,
+              "localLines": [
+                646,
+                651
+              ],
+              "upstreamLines": [
+                198,
+                200
+              ]
+            },
+            {
+              "tokens": 42,
+              "localLines": [
+                652,
+                654
+              ],
+              "upstreamLines": [
+                1296,
+                1297
+              ]
+            },
+            {
+              "tokens": 42,
+              "localLines": [
+                652,
+                654
+              ],
+              "upstreamLines": [
+                1506,
+                1508
+              ]
+            }
+          ]
+        },
+        {
+          "file": "src-tauri/src/library.rs",
+          "upstreamFile": "src/model.rs",
+          "distinctWindows": 12,
+          "longestTokens": 51,
+          "ranges": [
+            {
+              "tokens": 51,
+              "localLines": [
+                1130,
+                1131
+              ],
+              "upstreamLines": [
+                1650,
+                1651
+              ]
+            }
+          ]
+        },
+        {
+          "file": "src-tauri/src/library.rs",
+          "upstreamFile": "src/doubao_quota_tests.rs",
+          "distinctWindows": 9,
+          "longestTokens": 48,
+          "ranges": [
+            {
+              "tokens": 48,
+              "localLines": [
+                1130,
+                1131
+              ],
+              "upstreamLines": [
+                195,
+                196
+              ]
+            }
+          ]
+        },
+        {
+          "file": "src-tauri/src/diagnostics.rs",
+          "upstreamFile": "src/api_quota.rs",
+          "distinctWindows": 8,
+          "longestTokens": 47,
+          "ranges": [
+            {
+              "tokens": 47,
+              "localLines": [
+                80,
+                80
+              ],
+              "upstreamLines": [
+                72,
+                72
+              ]
+            }
+          ]
+        },
+        {
+          "file": "src-tauri/src/phone_package.rs",
+          "upstreamFile": "src/api_quota.rs",
+          "distinctWindows": 8,
+          "longestTokens": 47,
+          "ranges": [
+            {
+              "tokens": 47,
+              "localLines": [
+                295,
+                298
+              ],
+              "upstreamLines": [
+                72,
+                72
+              ]
+            }
+          ]
+        },
+        {
+          "file": "src-tauri/src/translation_plugin.rs",
+          "upstreamFile": "src/api_quota.rs",
+          "distinctWindows": 8,
+          "longestTokens": 47,
+          "ranges": [
+            {
+              "tokens": 47,
+              "localLines": [
+                63,
+                63
+              ],
+              "upstreamLines": [
+                72,
+                72
+              ]
+            }
+          ]
+        },
+        {
+          "file": "src-tauri/src/library.rs",
+          "upstreamFile": "src/icons.rs",
+          "distinctWindows": 6,
+          "longestTokens": 45,
+          "ranges": [
+            {
+              "tokens": 45,
+              "localLines": [
+                1130,
+                1130
+              ],
+              "upstreamLines": [
+                235,
+                235
+              ]
+            }
+          ]
+        },
+        {
+          "file": "src-tauri/src/library.rs",
+          "upstreamFile": "src/local_calendar.rs",
+          "distinctWindows": 6,
+          "longestTokens": 45,
+          "ranges": [
+            {
+              "tokens": 45,
+              "localLines": [
+                1130,
+                1130
+              ],
+              "upstreamLines": [
+                42,
+                42
+              ]
+            }
+          ]
+        },
+        {
+          "file": "src-tauri/src/library.rs",
+          "upstreamFile": "src/theme.rs",
+          "distinctWindows": 6,
+          "longestTokens": 45,
+          "ranges": [
+            {
+              "tokens": 45,
+              "localLines": [
+                1130,
+                1130
+              ],
+              "upstreamLines": [
+                331,
+                331
+              ]
+            }
+          ]
+        },
+        {
+          "file": "src-tauri/src/wechat_signals.rs",
+          "upstreamFile": "src/player_seek.rs",
+          "distinctWindows": 3,
+          "longestTokens": 42,
+          "ranges": [
+            {
+              "tokens": 42,
+              "localLines": [
+                11,
+                15
+              ],
+              "upstreamLines": [
+                21,
+                24
+              ]
+            }
+          ]
+        },
+        {
+          "file": "src-tauri/src/library.rs",
+          "upstreamFile": "src/plugin_canvas_live_tests.rs",
+          "distinctWindows": 3,
+          "longestTokens": 42,
+          "ranges": [
+            {
+              "tokens": 42,
+              "localLines": [
+                652,
+                654
+              ],
+              "upstreamLines": [
+                313,
+                315
+              ]
+            }
+          ]
+        },
+        {
+          "file": "src-tauri/src/library.rs",
+          "upstreamFile": "src/claude_quota.rs",
+          "distinctWindows": 2,
+          "longestTokens": 41,
+          "ranges": [
+            {
+              "tokens": 41,
+              "localLines": [
+                1130,
+                1131
+              ],
+              "upstreamLines": [
+                158,
+                158
+              ]
+            },
+            {
+              "tokens": 41,
+              "localLines": [
+                1130,
+                1131
+              ],
+              "upstreamLines": [
+                281,
+                282
+              ]
+            }
+          ]
+        },
+        {
+          "file": "src-tauri/src/library.rs",
+          "upstreamFile": "src/quota.rs",
+          "distinctWindows": 2,
+          "longestTokens": 41,
+          "ranges": [
+            {
+              "tokens": 41,
+              "localLines": [
+                1130,
+                1131
+              ],
+              "upstreamLines": [
+                798,
+                799
+              ]
+            },
+            {
+              "tokens": 41,
+              "localLines": [
+                1130,
+                1131
+              ],
+              "upstreamLines": [
+                813,
+                813
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Atrium Desktop",
+      "revision": "e073e05ef761daae4f08b5fa793e96140f8f6da8",
+      "files": 761,
+      "matches": [
+        {
+          "file": "plugins/island.phone-transfer/desktop.html",
+          "upstreamFile": "native/core/ui/desktop_widgets.cpp",
+          "distinctWindows": 1,
+          "longestTokens": 54,
+          "ranges": [
+            {
+              "tokens": 54,
+              "localLines": [
+                148,
+                148
+              ],
+              "upstreamLines": [
+                366,
+                366
+              ]
+            },
+            {
+              "tokens": 54,
+              "localLines": [
+                148,
+                148
+              ],
+              "upstreamLines": [
+                366,
+                366
+              ]
+            },
+            {
+              "tokens": 54,
+              "localLines": [
+                148,
+                148
+              ],
+              "upstreamLines": [
+                366,
+                366
+              ]
+            },
+            {
+              "tokens": 54,
+              "localLines": [
+                148,
+                148
+              ],
+              "upstreamLines": [
+                366,
+                366
+              ]
+            },
+            {
+              "tokens": 54,
+              "localLines": [
+                148,
+                148
+              ],
+              "upstreamLines": [
+                366,
+                366
+              ]
+            },
+            {
+              "tokens": 54,
+              "localLines": [
+                148,
+                148
+              ],
+              "upstreamLines": [
+                366,
+                366
+              ]
+            },
+            {
+              "tokens": 54,
+              "localLines": [
+                148,
+                148
+              ],
+              "upstreamLines": [
+                366,
+                366
+              ]
+            },
+            {
+              "tokens": 54,
+              "localLines": [
+                148,
+                148
+              ],
+              "upstreamLines": [
+                366,
+                366
+              ]
+            }
+          ]
+        },
+        {
+          "file": "plugins/island.phone-transfer/desktop.html",
+          "upstreamFile": "native/core/ui/sidebar_items.cpp",
+          "distinctWindows": 1,
+          "longestTokens": 54,
+          "ranges": [
+            {
+              "tokens": 54,
+              "localLines": [
+                148,
+                148
+              ],
+              "upstreamLines": [
+                117,
+                117
+              ]
+            },
+            {
+              "tokens": 54,
+              "localLines": [
+                148,
+                148
+              ],
+              "upstreamLines": [
+                117,
+                117
+              ]
+            },
+            {
+              "tokens": 54,
+              "localLines": [
+                148,
+                148
+              ],
+              "upstreamLines": [
+                117,
+                117
+              ]
+            },
+            {
+              "tokens": 54,
+              "localLines": [
+                148,
+                148
+              ],
+              "upstreamLines": [
+                117,
+                117
+              ]
+            },
+            {
+              "tokens": 54,
+              "localLines": [
+                148,
+                148
+              ],
+              "upstreamLines": [
+                117,
+                117
+              ]
+            },
+            {
+              "tokens": 54,
+              "localLines": [
+                148,
+                148
+              ],
+              "upstreamLines": [
+                117,
+                117
+              ]
+            },
+            {
+              "tokens": 54,
+              "localLines": [
+                148,
+                148
+              ],
+              "upstreamLines": [
+                117,
+                117
+              ]
+            },
+            {
+              "tokens": 54,
+              "localLines": [
+                148,
+                148
+              ],
+              "upstreamLines": [
+                117,
+                117
+              ]
+            }
+          ]
+        },
+        {
+          "file": "plugins/island.phone-transfer/desktop.html",
+          "upstreamFile": "native/core/ui/stage_windows.cpp",
+          "distinctWindows": 1,
+          "longestTokens": 54,
+          "ranges": [
+            {
+              "tokens": 54,
+              "localLines": [
+                148,
+                148
+              ],
+              "upstreamLines": [
+                715,
+                715
+              ]
+            },
+            {
+              "tokens": 54,
+              "localLines": [
+                148,
+                148
+              ],
+              "upstreamLines": [
+                715,
+                715
+              ]
+            },
+            {
+              "tokens": 54,
+              "localLines": [
+                148,
+                148
+              ],
+              "upstreamLines": [
+                715,
+                715
+              ]
+            },
+            {
+              "tokens": 54,
+              "localLines": [
+                148,
+                148
+              ],
+              "upstreamLines": [
+                715,
+                715
+              ]
+            },
+            {
+              "tokens": 54,
+              "localLines": [
+                148,
+                148
+              ],
+              "upstreamLines": [
+                715,
+                715
+              ]
+            },
+            {
+              "tokens": 54,
+              "localLines": [
+                148,
+                148
+              ],
+              "upstreamLines": [
+                715,
+                715
+              ]
+            },
+            {
+              "tokens": 54,
+              "localLines": [
+                148,
+                148
+              ],
+              "upstreamLines": [
+                715,
+                715
+              ]
+            },
+            {
+              "tokens": 54,
+              "localLines": [
+                148,
+                148
+              ],
+              "upstreamLines": [
+                715,
+                715
+              ]
+            }
+          ]
+        },
+        {
+          "file": "plugins/island.phone-transfer/desktop.html",
+          "upstreamFile": "native/core/ui/surface.cpp",
+          "distinctWindows": 1,
+          "longestTokens": 54,
+          "ranges": [
+            {
+              "tokens": 54,
+              "localLines": [
+                148,
+                148
+              ],
+              "upstreamLines": [
+                37,
+                37
+              ]
+            },
+            {
+              "tokens": 54,
+              "localLines": [
+                148,
+                148
+              ],
+              "upstreamLines": [
+                37,
+                37
+              ]
+            },
+            {
+              "tokens": 54,
+              "localLines": [
+                148,
+                148
+              ],
+              "upstreamLines": [
+                37,
+                37
+              ]
+            },
+            {
+              "tokens": 54,
+              "localLines": [
+                148,
+                148
+              ],
+              "upstreamLines": [
+                37,
+                37
+              ]
+            },
+            {
+              "tokens": 54,
+              "localLines": [
+                148,
+                148
+              ],
+              "upstreamLines": [
+                37,
+                37
+              ]
+            },
+            {
+              "tokens": 54,
+              "localLines": [
+                148,
+                148
+              ],
+              "upstreamLines": [
+                37,
+                37
+              ]
+            },
+            {
+              "tokens": 54,
+              "localLines": [
+                148,
+                148
+              ],
+              "upstreamLines": [
+                37,
+                37
+              ]
+            },
+            {
+              "tokens": 54,
+              "localLines": [
+                148,
+                148
+              ],
+              "upstreamLines": [
+                37,
+                37
+              ]
+            }
+          ]
+        },
+        {
+          "file": "plugins/island.phone-transfer/desktop.html",
+          "upstreamFile": "native/core/ui/widget_storage.cpp",
+          "distinctWindows": 1,
+          "longestTokens": 54,
+          "ranges": [
+            {
+              "tokens": 54,
+              "localLines": [
+                148,
+                148
+              ],
+              "upstreamLines": [
+                586,
+                586
+              ]
+            },
+            {
+              "tokens": 54,
+              "localLines": [
+                148,
+                148
+              ],
+              "upstreamLines": [
+                586,
+                586
+              ]
+            },
+            {
+              "tokens": 54,
+              "localLines": [
+                148,
+                148
+              ],
+              "upstreamLines": [
+                686,
+                686
+              ]
+            },
+            {
+              "tokens": 54,
+              "localLines": [
+                148,
+                148
+              ],
+              "upstreamLines": [
+                686,
+                686
+              ]
+            },
+            {
+              "tokens": 54,
+              "localLines": [
+                148,
+                148
+              ],
+              "upstreamLines": [
+                686,
+                686
+              ]
+            },
+            {
+              "tokens": 54,
+              "localLines": [
+                148,
+                148
+              ],
+              "upstreamLines": [
+                686,
+                686
+              ]
+            },
+            {
+              "tokens": 54,
+              "localLines": [
+                148,
+                148
+              ],
+              "upstreamLines": [
+                686,
+                686
+              ]
+            },
+            {
+              "tokens": 54,
+              "localLines": [
+                148,
+                148
+              ],
+              "upstreamLines": [
+                686,
+                686
+              ]
+            }
+          ]
+        },
+        {
+          "file": "plugins/island.phone-transfer/desktop.html",
+          "upstreamFile": "native/core/render/capture.cpp",
+          "distinctWindows": 1,
+          "longestTokens": 49,
+          "ranges": [
+            {
+              "tokens": 49,
+              "localLines": [
+                148,
+                148
+              ],
+              "upstreamLines": [
+                137,
+                137
+              ]
+            },
+            {
+              "tokens": 49,
+              "localLines": [
+                148,
+                148
+              ],
+              "upstreamLines": [
+                137,
+                137
+              ]
+            },
+            {
+              "tokens": 49,
+              "localLines": [
+                148,
+                148
+              ],
+              "upstreamLines": [
+                137,
+                137
+              ]
+            },
+            {
+              "tokens": 49,
+              "localLines": [
+                148,
+                148
+              ],
+              "upstreamLines": [
+                137,
+                137
+              ]
+            },
+            {
+              "tokens": 49,
+              "localLines": [
+                148,
+                148
+              ],
+              "upstreamLines": [
+                137,
+                137
+              ]
+            },
+            {
+              "tokens": 49,
+              "localLines": [
+                148,
+                148
+              ],
+              "upstreamLines": [
+                137,
+                137
+              ]
+            },
+            {
+              "tokens": 49,
+              "localLines": [
+                148,
+                148
+              ],
+              "upstreamLines": [
+                300,
+                300
+              ]
+            },
+            {
+              "tokens": 49,
+              "localLines": [
+                148,
+                148
+              ],
+              "upstreamLines": [
+                300,
+                300
+              ]
+            }
+          ]
+        },
+        {
+          "file": "plugins/island.phone-transfer/desktop.html",
+          "upstreamFile": "tools/lint.ps1",
+          "distinctWindows": 1,
+          "longestTokens": 43,
+          "ranges": [
+            {
+              "tokens": 43,
+              "localLines": [
+                148,
+                148
+              ],
+              "upstreamLines": [
+                329,
+                329
+              ]
+            },
+            {
+              "tokens": 43,
+              "localLines": [
+                148,
+                148
+              ],
+              "upstreamLines": [
+                329,
+                329
+              ]
+            },
+            {
+              "tokens": 43,
+              "localLines": [
+                148,
+                148
+              ],
+              "upstreamLines": [
+                329,
+                329
+              ]
+            },
+            {
+              "tokens": 43,
+              "localLines": [
+                148,
+                148
+              ],
+              "upstreamLines": [
+                329,
+                329
+              ]
+            },
+            {
+              "tokens": 43,
+              "localLines": [
+                148,
+                148
+              ],
+              "upstreamLines": [
+                329,
+                329
+              ]
+            },
+            {
+              "tokens": 43,
+              "localLines": [
+                148,
+                148
+              ],
+              "upstreamLines": [
+                329,
+                329
+              ]
+            },
+            {
+              "tokens": 43,
+              "localLines": [
+                148,
+                148
+              ],
+              "upstreamLines": [
+                329,
+                329
+              ]
+            },
+            {
+              "tokens": 43,
+              "localLines": [
+                148,
+                148
+              ],
+              "upstreamLines": [
+                329,
+                329
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Historical Fly + Atrium bridge",
+      "revision": "local snapshot; only bridge files",
+      "files": 3,
+      "matches": []
+    },
+    {
+      "name": "Fly Island v3.0.9",
+      "revision": "e2a43a4bc969d64f5887ecd9bc4f8ade3c3ad1e1",
+      "files": 819,
+      "matches": [
+        {
+          "file": "src-tauri/src/media_timeline.rs",
+          "upstreamFile": "src-tauri/src/media_control/timeline.rs",
+          "distinctWindows": 2272,
+          "longestTokens": 1217,
+          "ranges": [
+            {
+              "tokens": 1217,
+              "localLines": [
+                156,
+                238
+              ],
+              "upstreamLines": [
+                153,
+                235
+              ]
+            },
+            {
+              "tokens": 1133,
+              "localLines": [
+                20,
+                151
+              ],
+              "upstreamLines": [
+                17,
+                148
+              ]
+            }
+          ]
+        },
+        {
+          "file": "src/MusicProgress.tsx",
+          "upstreamFile": "src/features/media/MusicProgress.tsx",
+          "distinctWindows": 1044,
+          "longestTokens": 974,
+          "ranges": [
+            {
+              "tokens": 974,
+              "localLines": [
+                32,
+                123
+              ],
+              "upstreamLines": [
+                30,
+                121
+              ]
+            },
+            {
+              "tokens": 108,
+              "localLines": [
+                9,
+                25
+              ],
+              "upstreamLines": [
+                7,
+                23
+              ]
+            },
+            {
+              "tokens": 79,
+              "localLines": [
+                26,
+                32
+              ],
+              "upstreamLines": [
+                24,
+                30
+              ]
+            }
+          ]
+        },
+        {
+          "file": "src/MusicProgress.css",
+          "upstreamFile": "src/features/media/MusicProgress.css",
+          "distinctWindows": 577,
+          "longestTokens": 544,
+          "ranges": [
+            {
+              "tokens": 544,
+              "localLines": [
+                21,
+                96
+              ],
+              "upstreamLines": [
+                17,
+                92
+              ]
+            },
+            {
+              "tokens": 95,
+              "localLines": [
+                8,
+                20
+              ],
+              "upstreamLines": [
+                5,
+                17
+              ]
+            },
+            {
+              "tokens": 55,
+              "localLines": [
+                103,
+                113
+              ],
+              "upstreamLines": [
+                93,
+                103
+              ]
+            }
+          ]
+        },
+        {
+          "file": "src/musicPositionAnchor.ts",
+          "upstreamFile": "src/features/media/positionAnchor.ts",
+          "distinctWindows": 377,
+          "longestTokens": 416,
+          "ranges": [
+            {
+              "tokens": 416,
+              "localLines": [
+                21,
+                51
+              ],
+              "upstreamLines": [
+                18,
+                48
+              ]
+            }
+          ]
+        },
+        {
+          "file": "src/musicTrackTime.ts",
+          "upstreamFile": "src/features/media/trackTime.ts",
+          "distinctWindows": 106,
+          "longestTokens": 145,
+          "ranges": [
+            {
+              "tokens": 145,
+              "localLines": [
+                4,
+                11
+              ],
+              "upstreamLines": [
+                1,
+                8
+              ]
+            }
+          ]
+        },
+        {
+          "file": "plugins/island.phone-transfer/desktop.html",
+          "upstreamFile": "src/features/media/MusicPlayerPanel.css",
+          "distinctWindows": 1,
+          "longestTokens": 54,
+          "ranges": [
+            {
+              "tokens": 54,
+              "localLines": [
+                148,
+                148
+              ],
+              "upstreamLines": [
+                201,
+                201
+              ]
+            },
+            {
+              "tokens": 54,
+              "localLines": [
+                148,
+                148
+              ],
+              "upstreamLines": [
+                201,
+                201
+              ]
+            },
+            {
+              "tokens": 54,
+              "localLines": [
+                148,
+                148
+              ],
+              "upstreamLines": [
+                201,
+                201
+              ]
+            },
+            {
+              "tokens": 54,
+              "localLines": [
+                148,
+                148
+              ],
+              "upstreamLines": [
+                201,
+                201
+              ]
+            },
+            {
+              "tokens": 54,
+              "localLines": [
+                148,
+                148
+              ],
+              "upstreamLines": [
+                201,
+                201
+              ]
+            },
+            {
+              "tokens": 54,
+              "localLines": [
+                148,
+                148
+              ],
+              "upstreamLines": [
+                201,
+                201
+              ]
+            },
+            {
+              "tokens": 54,
+              "localLines": [
+                148,
+                148
+              ],
+              "upstreamLines": [
+                201,
+                201
+              ]
+            },
+            {
+              "tokens": 54,
+              "localLines": [
+                148,
+                148
+              ],
+              "upstreamLines": [
+                201,
+                201
+              ]
+            }
+          ]
+        },
+        {
+          "file": "src-tauri/src/library.rs",
+          "upstreamFile": "src-tauri/src/media_plugins/tests.rs",
+          "distinctWindows": 12,
+          "longestTokens": 51,
+          "ranges": [
+            {
+              "tokens": 51,
+              "localLines": [
+                1130,
+                1131
+              ],
+              "upstreamLines": [
+                6,
+                7
+              ]
+            }
+          ]
+        },
+        {
+          "file": "src-tauri/src/shelf_icon.rs",
+          "upstreamFile": "src-tauri/src/win32/icon.rs",
+          "distinctWindows": 1,
+          "longestTokens": 40,
+          "ranges": [
+            {
+              "tokens": 40,
+              "localLines": [
+                2,
+                5
+              ],
+              "upstreamLines": [
+                3,
+                11
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Local Fly snapshot (version file 3.0.9)",
+      "revision": "local snapshot without Git metadata",
+      "files": 835,
+      "matches": [
+        {
+          "file": "src-tauri/src/media_timeline.rs",
+          "upstreamFile": "src-tauri/src/media_control/timeline.rs",
+          "distinctWindows": 2378,
+          "longestTokens": 2417,
+          "ranges": [
+            {
+              "tokens": 2417,
+              "localLines": [
+                4,
+                238
+              ],
+              "upstreamLines": [
+                1,
+                235
+              ]
+            }
+          ]
+        },
+        {
+          "file": "src/MusicProgress.tsx",
+          "upstreamFile": "src/features/media/MusicProgress.tsx",
+          "distinctWindows": 1098,
+          "longestTokens": 974,
+          "ranges": [
+            {
+              "tokens": 974,
+              "localLines": [
+                32,
+                123
+              ],
+              "upstreamLines": [
+                30,
+                121
+              ]
+            },
+            {
+              "tokens": 202,
+              "localLines": [
+                9,
+                32
+              ],
+              "upstreamLines": [
+                7,
+                30
+              ]
+            }
+          ]
+        },
+        {
+          "file": "src/MusicProgress.css",
+          "upstreamFile": "src/features/media/MusicProgress.css",
+          "distinctWindows": 741,
+          "longestTokens": 780,
+          "ranges": [
+            {
+              "tokens": 780,
+              "localLines": [
+                3,
+                113
+              ],
+              "upstreamLines": [
+                1,
+                111
+              ]
+            }
+          ]
+        },
+        {
+          "file": "src/musicPositionAnchor.ts",
+          "upstreamFile": "src/features/media/positionAnchor.ts",
+          "distinctWindows": 414,
+          "longestTokens": 453,
+          "ranges": [
+            {
+              "tokens": 453,
+              "localLines": [
+                5,
+                51
+              ],
+              "upstreamLines": [
+                2,
+                48
+              ]
+            }
+          ]
+        },
+        {
+          "file": "src/musicTrackTime.ts",
+          "upstreamFile": "src/features/media/trackTime.ts",
+          "distinctWindows": 106,
+          "longestTokens": 145,
+          "ranges": [
+            {
+              "tokens": 145,
+              "localLines": [
+                4,
+                11
+              ],
+              "upstreamLines": [
+                1,
+                8
+              ]
+            }
+          ]
+        },
+        {
+          "file": "plugins/island.phone-transfer/desktop.html",
+          "upstreamFile": "src/features/media/MusicPlayerPanel.css",
+          "distinctWindows": 1,
+          "longestTokens": 54,
+          "ranges": [
+            {
+              "tokens": 54,
+              "localLines": [
+                148,
+                148
+              ],
+              "upstreamLines": [
+                198,
+                198
+              ]
+            },
+            {
+              "tokens": 54,
+              "localLines": [
+                148,
+                148
+              ],
+              "upstreamLines": [
+                198,
+                198
+              ]
+            },
+            {
+              "tokens": 54,
+              "localLines": [
+                148,
+                148
+              ],
+              "upstreamLines": [
+                198,
+                198
+              ]
+            },
+            {
+              "tokens": 54,
+              "localLines": [
+                148,
+                148
+              ],
+              "upstreamLines": [
+                198,
+                198
+              ]
+            },
+            {
+              "tokens": 54,
+              "localLines": [
+                148,
+                148
+              ],
+              "upstreamLines": [
+                198,
+                198
+              ]
+            },
+            {
+              "tokens": 54,
+              "localLines": [
+                148,
+                148
+              ],
+              "upstreamLines": [
+                198,
+                198
+              ]
+            },
+            {
+              "tokens": 54,
+              "localLines": [
+                148,
+                148
+              ],
+              "upstreamLines": [
+                198,
+                198
+              ]
+            },
+            {
+              "tokens": 54,
+              "localLines": [
+                148,
+                148
+              ],
+              "upstreamLines": [
+                198,
+                198
+              ]
+            }
+          ]
+        },
+        {
+          "file": "src-tauri/src/library.rs",
+          "upstreamFile": "src-tauri/src/media_plugins/tests.rs",
+          "distinctWindows": 12,
+          "longestTokens": 51,
+          "ranges": [
+            {
+              "tokens": 51,
+              "localLines": [
+                1130,
+                1131
+              ],
+              "upstreamLines": [
+                6,
+                7
+              ]
+            }
+          ]
+        },
+        {
+          "file": "src/outline.ts",
+          "upstreamFile": "src/features/appearance/floatingOutline.ts",
+          "distinctWindows": 9,
+          "longestTokens": 48,
+          "ranges": [
+            {
+              "tokens": 48,
+              "localLines": [
+                27,
+                27
+              ],
+              "upstreamLines": [
+                14,
+                17
+              ]
+            }
+          ]
+        },
+        {
+          "file": "src-tauri/src/shelf_icon.rs",
+          "upstreamFile": "src-tauri/src/win32/icon.rs",
+          "distinctWindows": 1,
+          "longestTokens": 40,
+          "ranges": [
+            {
+              "tokens": 40,
+              "localLines": [
+                2,
+                5
+              ],
+              "upstreamLines": [
+                3,
+                11
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

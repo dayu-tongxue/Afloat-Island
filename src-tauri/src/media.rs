@@ -1,3 +1,5 @@
+#[path = "qq_audio.rs"]
+mod qq_audio;
 use serde::Serialize;
 use std::sync::{mpsc, OnceLock};
 use tauri::{ipc::Response, Emitter, Manager as _, WebviewWindow};
@@ -32,10 +34,13 @@ pub struct MediaState {
 
 
 type Job = Box<dyn FnOnce(Option<&Manager>) + Send>;
-static WORKER: OnceLock<mpsc::Sender<Job>> = OnceLock::new();
+static STATE_WORKER: OnceLock<mpsc::Sender<Job>> = OnceLock::new();
+static COVER_WORKER: OnceLock<mpsc::Sender<Job>> = OnceLock::new();
+static CONTROL_WORKER: OnceLock<mpsc::Sender<Job>> = OnceLock::new();
 
 async fn worker<T: Send + 'static>(
     window: WebviewWindow,
+    queue: &'static OnceLock<mpsc::Sender<Job>>,
     allow_settings: bool,
     operation: impl FnOnce(&Manager) -> windows::core::Result<T> + Send + 'static,
 ) -> Result<T, String> {
@@ -46,7 +51,7 @@ async fn worker<T: Send + 'static>(
             .and_then(|manager| operation(manager).map_err(|e| e.to_string()));
         let _ = send.send(result);
     });
-    WORKER.get_or_init(|| {
+    queue.get_or_init(|| {
         let app = window.app_handle().clone();
         let (send, receive) = mpsc::channel::<Job>();
         std::thread::spawn(move || {
@@ -74,7 +79,7 @@ async fn worker<T: Send + 'static>(
                     }
                 }
                 if let Some(manager) = &manager {
-                    if dirty.swap(false, Ordering::AcqRel) && !subscribe_sessions(manager, &app, &mut subscriptions) {
+                    if std::ptr::eq(queue, &STATE_WORKER) && dirty.swap(false, Ordering::AcqRel) && !subscribe_sessions(manager, &app, &mut subscriptions) {
                         dirty.store(true, Ordering::Release);
                     }
                 }
@@ -146,7 +151,7 @@ fn provider(source: &str) -> Option<&'static str> {
 
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
-pub struct MediaReply { media: Option<MediaState>, status: &'static str, sessions: Vec<String> }
+pub struct MediaReply { qq: qq_audio::Probe, media: Option<MediaState>, status: &'static str, sessions: Vec<String> }
 
 fn player_processes(preference: &str) -> Vec<(u32, &'static str)> {
     use windows::Win32::System::Diagnostics::ToolHelp::*;
@@ -193,17 +198,19 @@ fn track_window(processes: &[(u32, &'static str)], kind: &'static str) -> Option
         if !search.processes.contains(&(pid, search.kind)) { return BOOL(1); }
         let mut buffer = [0u16; 1024];
         let length = unsafe { GetWindowTextW(window, &mut buffer) };
-        if length > 0 {
+        if length > 0 || search.kind == "qq" {
             let caption = String::from_utf16_lossy(&buffer[..length as usize]);
-            if let Some((title, artist)) = parse_track_caption(&caption) {
+            let parsed = parse_track_caption(&caption);
+            if let Some((title, artist)) = parsed.or_else(|| (search.kind=="qq").then_some(("QQ 音乐",""))) {
                 let visible = unsafe { windows::Win32::UI::WindowsAndMessaging::IsWindowVisible(window) }.as_bool();
                 let minimized = unsafe { windows::Win32::UI::WindowsAndMessaging::IsIconic(window) }.as_bool();
                 let rank = if visible && !minimized { 2 } else if visible { 1 } else { 0 };
+                let rank = rank + if parsed.is_some() { 3 } else { 0 };
                 if rank > search.rank || search.track.is_none() {
                     search.track = Some((window, title.to_owned(), artist.to_owned()));
                     search.rank = rank;
                 }
-                if rank == 2 { return BOOL(0); }
+                if rank == 5 { return BOOL(0); }
             }
         }
         BOOL(1)
@@ -230,8 +237,8 @@ fn fallback_for(processes: &[(u32, &'static str)], kind: &'static str) -> Option
         source: format!("{kind}-window"), title, artist, album: String::new(), track_id: None,
         playing: controls.playing.unwrap_or(false), playback_known: controls.playing.is_some(),
         position: controls.position, duration: controls.duration,
-        can_seek: false, can_toggle: kind != "qq" && controls.toggle.is_some(),
-        can_previous: kind != "qq" && controls.previous.is_some(), can_next: kind != "qq" && controls.next.is_some(),
+        can_seek: false, can_toggle: controls.toggle.is_some(),
+        can_previous: controls.previous.is_some(), can_next: controls.next.is_some(),
     })
 }
 
@@ -252,7 +259,9 @@ impl AccessibleAction {
     }
     unsafe fn run(&self) -> windows::core::Result<()> {
         if let Some(invoke) = &self.invoke {
-            if invoke.Invoke().is_ok() { return Ok(()); }
+            if let Err(error) = invoke.Invoke() {
+                if self.legacy.is_none() { return Err(error); }
+            } else { return Ok(()); }
         }
         if let Some(legacy) = &self.legacy {
             if legacy.DoDefaultAction().is_ok() { return Ok(()); }
@@ -263,6 +272,7 @@ impl AccessibleAction {
 
 #[derive(Default)]
 struct NeteaseControls {
+    _client: Option<IUIAutomation>,
     playing: Option<bool>,
     position: Option<f64>,
     duration: Option<f64>,
@@ -342,9 +352,36 @@ fn qq_controls(window: windows::Win32::Foundation::HWND) -> Option<NeteaseContro
     use windows::Win32::System::Com::{CoCreateInstance, CLSCTX_INPROC_SERVER};
     unsafe {
         let automation: IUIAutomation = CoCreateInstance(&CUIAutomation, None, CLSCTX_INPROC_SERVER).ok()?;
-        let root = automation.ElementFromHandle(window).ok()?;
+        let mut pid = 0;
+        windows::Win32::UI::WindowsAndMessaging::GetWindowThreadProcessId(window, Some(&mut pid));
+        if pid == 0 { return None; }
         let condition = automation.CreateTrueCondition().ok()?;
-        let descendants = root.FindAll(TreeScope_Descendants, &condition).ok()?;
+        let roots = automation.GetRootElement().ok()?.FindAll(TreeScope_Children, &condition).ok()?;
+        let walker = automation.ControlViewWalker().ok()?;
+        for index in 0..roots.Length().ok()? {
+            let Ok(root) = roots.GetElement(index) else {continue};
+            if root.CurrentProcessId().ok() != Some(pid as i32) {continue;}
+            let Ok(items) = root.FindAll(TreeScope_Descendants, &condition) else {continue};
+            for i in 0..items.Length().unwrap_or(0) {
+                let Ok(button) = items.GetElement(i) else {continue};
+                if button.CurrentControlType().ok() != Some(BUTTON) ||
+                    !button.CurrentName().ok().is_some_and(|name| matches!(name.to_string().as_str(),"播放"|"暂停"|"Play"|"Pause")) {continue;}
+                let Ok(parent) = walker.GetParentElement(&button) else {continue};
+                if let Some(group) = qq_group(&automation, &parent) {
+                    if group.toggle.is_some() && (group.previous.is_some() || group.next.is_some()) {
+                        return Some(group);
+                    }
+                }
+            }
+        }
+        None
+    }
+}
+
+fn qq_group(automation: &IUIAutomation, root: &IUIAutomationElement) -> Option<NeteaseControls> {
+    unsafe {
+        let condition = automation.CreateTrueCondition().ok()?;
+        let descendants = root.FindAll(TreeScope_Children, &condition).ok()?;
         let mut toggles = Vec::new();
         let mut previous = Vec::new();
         let mut next = Vec::new();
@@ -359,9 +396,9 @@ fn qq_controls(window: windows::Win32::Foundation::HWND) -> Option<NeteaseContro
                 BUTTON if element.CurrentIsEnabled().ok().is_some_and(|value| value.as_bool()) => {
                     let pattern = AccessibleAction::from_element(&element);
                     match name.as_str() {
-                        "播放" | "暂停" => toggles.push((name == "暂停", pattern)),
-                        "上一曲" => previous.push(pattern),
-                        "下一曲" => next.push(pattern),
+                        "播放" | "暂停" | "Play" | "Pause" => toggles.push((matches!(name.as_str(), "暂停" | "Pause"), pattern)),
+                        "上一曲" | "上一首" | "Previous" => previous.push(pattern),
+                        "下一曲" | "下一首" | "Next" => next.push(pattern),
                         _ => {}
                     }
                 }
@@ -370,7 +407,7 @@ fn qq_controls(window: windows::Win32::Foundation::HWND) -> Option<NeteaseContro
             }
         }
         // Ambiguous controls never become playback commands.
-        let mut controls = NeteaseControls::default();
+        let mut controls = NeteaseControls { _client: Some(automation.clone()), ..Default::default() };
         if toggles.len() == 1 {
             let (playing, pattern) = toggles.pop()?;
             controls.playing = Some(playing);
@@ -400,7 +437,9 @@ fn parse_track_caption(caption: &str) -> Option<(&str, &str)> {
 #[tauri::command]
 pub async fn media_state(window: WebviewWindow, preference: String, previous: Option<String>) -> Result<MediaReply, String> {
     if !matches!(preference.as_str(), "auto" | "netease" | "qq") && !preference.starts_with("session:") { return Err("Unknown player".into()); }
-    worker(window, true, move |manager| {
+    worker(window, &STATE_WORKER, true, move |manager| {
+        let processes = player_processes(&preference);
+        let qq = qq_audio::probe(&processes);
         let current = manager.GetCurrentSession().ok().and_then(|s| s.SourceAppUserModelId().ok()).map(|s| s.to_string());
         let mut candidates = Vec::new();
         let mut sessions = Vec::new();
@@ -412,26 +451,35 @@ pub async fn media_state(window: WebviewWindow, preference: String, previous: Op
             if preference != "auto" && preference != p && preference.strip_prefix("session:") != Some(source.as_str()) { continue; }
             let Ok(playback) = session.GetPlaybackInfo() else { continue };
             let Ok(status) = playback.PlaybackStatus() else { continue };
-            if session.TryGetMediaPropertiesAsync().and_then(|op| op.get()).is_err() { continue; }
+
             let playing = status == Status::Playing;
             let score = selection_score(playing, previous.as_deref() == Some(source.as_str()), current.as_deref() == Some(source.as_str()), p);
             candidates.push((score, source, session));
         }
         candidates.sort_by(|a,b| b.0.cmp(&a.0).then(a.1.cmp(&b.1)));
-        if preference == "auto" && !candidates.first().is_some_and(|candidate| candidate.0 >= 100) {
-            if let Some(media) = fallback_media(&player_processes("auto")).filter(|media| media.playing) {
-                return Ok(MediaReply {media:Some(media),status:"window_metadata",sessions});
+        if !preference.starts_with("session:") && !candidates.first().is_some_and(|candidate| candidate.0 >= 100) {
+            let mut fallback = fallback_media(&processes);
+            if qq.active && !fallback.as_ref().is_some_and(|m| m.playing && m.source!="qq-window") {
+                let mut m = fallback.take().filter(|m|m.source=="qq-window").or_else(||fallback_for(&processes,"qq")).unwrap_or_else(|| MediaState {
+                    source:"qq-window".into(), title:"QQ 音乐".into(), artist:String::new(), album:String::new(),
+                    track_id:None, playing:false, playback_known:false, position:None, duration:None,
+                    can_toggle:false, can_previous:false, can_next:false, can_seek:false,
+                });
+                if !m.playback_known { m.playing=true; m.playback_known=true; }
+                fallback=Some(m);
+            }
+            if candidates.is_empty() || fallback.as_ref().is_some_and(|m|m.playing) {
+                let status=match &fallback {
+                    Some(m) if m.source=="qq-window" && qq.active => "qq_audio",
+                    Some(_) => "window_metadata",
+                    None if processes.is_empty() && preference!="auto" => "not_running",
+                    None => "no_session",
+                };
+                return Ok(MediaReply {qq,media:fallback,status,sessions});
             }
         }
         let Some((_, _, session)) = candidates.into_iter().next() else {
-            let processes = player_processes(&preference);
-            let media = if preference.starts_with("session:") { None }
-                else if previous.as_deref() == Some("qq-window") { fallback_for(&processes, "qq").or_else(|| fallback_for(&processes, "netease")) }
-                else { fallback_media(&processes) };
-            let status = if media.is_some() { "window_metadata" }
-                else if preference.starts_with("session:") { "source_offline" }
-                else if processes.is_empty() && preference != "auto" { "not_running" } else { "no_session" };
-            return Ok(MediaReply { media, status, sessions });
+            return Ok(MediaReply {qq,media:None,status:"source_offline",sessions});
         };
         let props = session.TryGetMediaPropertiesAsync()?.get()?;
         let playback = session.GetPlaybackInfo()?;
@@ -442,6 +490,11 @@ pub async fn media_state(window: WebviewWindow, preference: String, previous: Op
         let title = props.Title()?.to_string();
         let artist = props.Artist()?.to_string();
         let album = props.AlbumTitle()?.to_string();
+        let auxiliary = if provider(&source)==Some("qq") && (playback_command(&controls,playback_status).is_none()
+            || !controls.IsPreviousEnabled().unwrap_or(false) || !controls.IsNextEnabled().unwrap_or(false)) {
+            fallback_for(&processes,"qq")
+        } else { None };
+        let fallback_keys = preference == "auto" && qq_current_session(manager, &source).is_some();
         let key = track_key(&source,&title,&artist,&album);
         let now = media_now_ms();
         let rate = playback.PlaybackRate().ok().and_then(|value|value.Value().ok()).unwrap_or(1.0);
@@ -450,27 +503,31 @@ pub async fn media_state(window: WebviewWindow, preference: String, previous: Op
             (Some(position as f64/1000.0), (duration>0).then_some(duration as f64/1000.0),
                 controls.IsPlaybackPositionEnabled().unwrap_or(false))
         }).unwrap_or((None,None,false));
-        Ok(MediaReply { status: "connected", sessions, media: Some(MediaState {
+        Ok(MediaReply { qq, status: "connected", sessions, media: Some(MediaState {
             source, title, artist, album,
             track_id: props.Genres().ok().and_then(|genres| genres.into_iter()
                 .map(|genre| genre.to_string())
                 .find(|value| value.strip_prefix("NCM-").or_else(|| value.strip_prefix("QQ-"))
                     .is_some_and(|id| !id.is_empty() && id.chars().all(|c| c.is_ascii_alphanumeric())))),
             playing, playback_known: matches!(playback_status, Status::Playing | Status::Paused), position, duration, can_seek,
-            can_toggle: playback_command(&controls, playback_status).is_some(),
-            can_previous: controls.IsPreviousEnabled().unwrap_or(false),
-            can_next: controls.IsNextEnabled().unwrap_or(false),
+            can_toggle: playback_command(&controls, playback_status).is_some() || auxiliary.as_ref().is_some_and(|m|m.can_toggle) || fallback_keys,
+            can_previous: controls.IsPreviousEnabled().unwrap_or(false) || auxiliary.as_ref().is_some_and(|m|m.can_previous) || fallback_keys,
+            can_next: controls.IsNextEnabled().unwrap_or(false) || auxiliary.as_ref().is_some_and(|m|m.can_next) || fallback_keys,
         }) })
     }).await
 }
 
 #[tauri::command]
 pub async fn media_cover(window: WebviewWindow, source: String, title: String, artist: String, album: String) -> Result<Response, String> {
-    worker(window, false, move |manager| {
-        let Some(session) = find_session(manager, &source)? else { return Ok(Vec::new()) };
-        if session.SourceAppUserModelId()?.to_string() != source { return Ok(Vec::new()); }
+    worker(window, &COVER_WORKER, true, move |manager| {
+        let session = if source.ends_with("-window") {
+            let kind = source.trim_end_matches("-window");
+            manager.GetSessions()?.into_iter().find(|candidate|
+                candidate.SourceAppUserModelId().ok().is_some_and(|id| provider(&id.to_string()) == Some(kind)))
+        } else { find_session(manager, &source)? };
+        let Some(session) = session else { return Ok(Vec::new()) };
         let props = session.TryGetMediaPropertiesAsync()?.get()?;
-        if props.Title()?.to_string() != title || props.Artist()?.to_string() != artist || props.AlbumTitle()?.to_string() != album { return Ok(Vec::new()); }
+        if props.Title()?.to_string() != title || props.Artist()?.to_string() != artist || (!source.ends_with("-window") && props.AlbumTitle()?.to_string() != album) { return Ok(Vec::new()); }
         let Some(cover) = props.Thumbnail().ok() else { return Ok(Vec::new()) };
         let stream = cover.OpenReadAsync()?.get()?;
         let size = stream.Size()?;
@@ -483,7 +540,7 @@ pub async fn media_cover(window: WebviewWindow, source: String, title: String, a
     }).await.map(Response::new)
 }
 
-#[derive(serde::Deserialize)]
+#[derive(serde::Deserialize, Clone, Copy)]
 #[serde(rename_all = "snake_case")]
 pub enum MediaAction { Toggle, Previous, Next, Seek }
 
@@ -512,46 +569,70 @@ fn playback_command_prefers_explicit_actions_and_handles_unknown_status() {
     assert_eq!(select_playback_command(Status::Changing, true, true, false), None);
 }
 
-#[tauri::command]
-pub async fn media_control(window: WebviewWindow, source: String, action: MediaAction, seconds: Option<f64>, expected_track: Option<String>) -> Result<bool, String> {
-    worker(window, false, move |manager| {
-        if source == "qq-window" { return Ok(false); }
-        if source == "netease-window" {
-            let kind = if source == "qq-window" { "qq" } else { "netease" };
-            if manager.GetSessions()?.into_iter().any(|session| {
-                session.SourceAppUserModelId().ok().is_some_and(|id| provider(&id.to_string()) == Some(kind))
-            }) { return Ok(false); }
-            let Some((window, _, _)) = track_window(&player_processes(kind), kind) else { return Ok(false); };
-            let Some(controls) = (if kind == "qq" { qq_controls(window) } else { netease_controls(window) }) else { return Ok(false); };
-            let target = match action {
-                MediaAction::Toggle => controls.toggle,
-                MediaAction::Previous => controls.previous,
-                MediaAction::Next => controls.next,
-                MediaAction::Seek => None,
-            };
-            return Ok(target.is_some_and(|button| unsafe { button.run() }.is_ok()));
-        }
-        let Some(session) = find_session(manager, &source)? else { return Ok(false) };
-        if session.SourceAppUserModelId()?.to_string() != source { return Ok(false); }
-        match action {
-            MediaAction::Toggle => {
-                let info = session.GetPlaybackInfo()?;
-                match playback_command(&info.Controls()?, info.PlaybackStatus()?) {
-                    Some(PlaybackCommand::Play) => session.TryPlayAsync()?.get(),
-                    Some(PlaybackCommand::Pause) => session.TryPauseAsync()?.get(),
-                    Some(PlaybackCommand::Toggle) => session.TryTogglePlayPauseAsync()?.get(),
-                    None => Ok(false),
-                }
-            }
-            MediaAction::Previous => session.TrySkipPreviousAsync()?.get(),
-            MediaAction::Next => session.TrySkipNextAsync()?.get(),
-            MediaAction::Seek => {
-                seek_session(&session,&source,seconds,expected_track.as_deref())
-            }
-        }
-    }).await
+fn qq_current_session(manager: &Manager, source: &str) -> Option<Session> {
+    let session = manager.GetCurrentSession().ok()?;
+    let id = session.SourceAppUserModelId().ok()?.to_string();
+    (provider(&id) == Some("qq") && (source == "qq-window" || id == source)).then_some(session)
 }
 
+fn qq_media_key(manager: &Manager, source: &str, action: MediaAction) -> bool {
+    use windows::Win32::UI::Input::KeyboardAndMouse::*;
+    if qq_current_session(manager, source).is_none() { return false; }
+    let key = match action {
+        MediaAction::Toggle => VK_MEDIA_PLAY_PAUSE,
+        MediaAction::Previous => VK_MEDIA_PREV_TRACK,
+        MediaAction::Next => VK_MEDIA_NEXT_TRACK,
+        MediaAction::Seek => return false,
+    };
+    let input = |flags| INPUT { r#type: INPUT_KEYBOARD, Anonymous: INPUT_0 {
+        ki: KEYBDINPUT { wVk: key, dwFlags: flags, ..Default::default() }
+    }};
+    let inputs = [input(KEYBD_EVENT_FLAGS(0)), input(KEYEVENTF_KEYUP)];
+    unsafe { SendInput(&inputs, std::mem::size_of::<INPUT>() as i32) == 2 }
+}
+
+fn window_command(kind: &'static str, action: MediaAction) -> bool {
+    let Some((window, _, _)) = track_window(&player_processes(kind), kind) else { return false; };
+    let Some(controls) = (if kind == "qq" { qq_controls(window) } else { netease_controls(window) }) else { return false; };
+    let target = match action {
+        MediaAction::Toggle => controls.toggle,
+        MediaAction::Previous => controls.previous,
+        MediaAction::Next => controls.next,
+        MediaAction::Seek => None,
+    };
+    target.is_some_and(|button| unsafe { button.run() }.is_ok())
+}
+
+#[tauri::command]
+pub async fn media_control(window: WebviewWindow, source: String, action: MediaAction, seconds: Option<f64>, expected_track: Option<String>, automatic: Option<bool>) -> Result<bool, String> {
+    worker(window, &CONTROL_WORKER, false, move |manager| {
+        let qq = source == "qq-window" || provider(&source) == Some("qq");
+        let session = if source == "qq-window" { qq_current_session(manager, &source) } else { find_session(manager, &source)? };
+        if let Some(session) = session {
+            let result = match action {
+                MediaAction::Toggle => {
+                    let info = session.GetPlaybackInfo()?;
+                    match playback_command(&info.Controls()?, info.PlaybackStatus()?) {
+                        Some(PlaybackCommand::Play) => session.TryPlayAsync()?.get(),
+                        Some(PlaybackCommand::Pause) => session.TryPauseAsync()?.get(),
+                        Some(PlaybackCommand::Toggle) => session.TryTogglePlayPauseAsync()?.get(),
+                        None => Ok(false),
+                    }
+                }
+                MediaAction::Previous => session.TrySkipPreviousAsync()?.get(),
+                MediaAction::Next => session.TrySkipNextAsync()?.get(),
+                MediaAction::Seek => return seek_session(&session,&source,seconds,expected_track.as_deref()),
+            };
+            if result? { return Ok(true); }
+        }
+        if source == "netease-window" { return Ok(window_command("netease", action)); }
+        if qq {
+            if window_command("qq", action) { return Ok(true); }
+            if automatic == Some(true) { return Ok(qq_media_key(manager, &source, action)); }
+        }
+        Ok(false)
+    }).await
+}
 
 fn seek_session(session:&Session,source:&str,seconds:Option<f64>,expected_track:Option<&str>) -> windows::core::Result<bool> {
                 let playback = session.GetPlaybackInfo()?;

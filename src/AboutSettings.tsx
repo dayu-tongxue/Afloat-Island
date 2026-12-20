@@ -8,6 +8,23 @@ type Entry={time:number;version:string;window:string;module:string;summary:strin
 type Status={enabled:boolean;bytes:number;errors:Entry[]};
 const supportQr=import.meta.glob<string>("./assets/support-qr.png",{eager:true,query:"?url",import:"default"})["./assets/support-qr.png"];
 const changes=[
+  ["6.1.25","AI 会话入口在客户端全部未启用时也可打开。"],
+  ["6.1.24","修复导航排序手柄拖动，支持边缘滚动及取消操作。"],
+  ["6.1.23","高级光效和液态玻璃参数随外观设置一同解锁。"],
+  ["6.1.22","安装前可选择开机自启动，运行冲突时询问关闭并继续。"],
+  ["6.1.21","设置内直接展示可远程更新的微信交流群二维码。"],
+  ["6.1.20","增加在线用户交流群入口，群二维码由项目仓库统一维护。"],
+  ["6.1.19","完善项目主页、问题反馈和新版下载入口。"],
+  ["6.1.18","统一导航和设置中的圆润实心分类图标。"],
+  ["6.1.17","第三阶段记忆本次运行最后访问的分类，重启后打开第一个可用分类。"],
+  ["6.1.16","修复 AI 思考期间音乐播放未唤起胶囊的问题。"],
+  ["6.1.15","增加 QQ 音乐进程音频检测和音乐连接诊断。"],
+  ["6.1.13","改善网易云与 QQ 音乐播放控制、状态同步和封面读取。"],
+  ["6.1.11","微信和 QQ 仅显示消息提醒与时间，移除正文读取和预览设置。"],
+  ["6.1.10","安装器一键升级，自动处理旧版并保留数据。"],
+  ["6.1.9","完整安装器自动升级随附插件，保留启停状态与已有数据。"],
+  ["6.1.8","重写文件图标提取，完善通知、AI 缓存、互传和翻译隐私。"],
+  ["6.1.7","微信改用 Windows 通知及窗口提醒，完善邮箱校验与隐私说明。"],
   ["6.1.6","补齐 WebView2、NSIS 和 MPL 来源说明，统一自绘来源图标。"],
   ["6.1.5","补齐依赖许可，更新玻璃及微信来源声明和图标来源记录。"],
   ["6.1.4","完善第三方版权、许可证和源码来源记录。"],
@@ -75,6 +92,38 @@ const changes=[
   ["3.0.7","计时页改为无标题横向布局。"],
   ["3.0.6","文件中转支持四格、双列、系统图标和文件大小。"],
 ];
+function CommunityQr({onError}:{onError:(message:string)=>void}){
+  const [request,setRequest]=useState<number|null>(null);
+  const [status,setStatus]=useState<"loading"|"ready"|"failed">("loading");
+  function refresh(){
+    setStatus("loading");
+    setRequest(previous=>Math.max(Date.now(),(previous??0)+1));
+  }
+  useEffect(()=>{
+    if(request===null||status!=="loading")return;
+    const timeout=window.setTimeout(()=>setStatus("failed"),15000);
+    return ()=>window.clearTimeout(timeout);
+  },[request,status]);
+  return <details className="aboutSupport aboutCommunity" onToggle={event=>{
+    if(event.currentTarget.open)refresh();
+    else setRequest(null);
+  }}>
+    <summary>用户交流群</summary>
+    <p>扫码加入微信交流群，二维码由项目仓库更新。</p>
+    {request!==null && <>
+      {status==="loading" && <p role="status">正在加载二维码…</p>}
+      {status==="failed" ? <p role="status">二维码暂未发布或网络连接失败，请刷新或打开交流群页面。</p> :
+        <img key={request} className="communityQr" src={projectLinks.communityQr+"?v="+request}
+          alt="微信用户交流群二维码" referrerPolicy="no-referrer" style={{display:status==="ready"?"block":"none"}}
+          onLoad={()=>setStatus("ready")} onError={()=>setStatus("failed")}/>}
+      <div className="toolActions">
+        <button type="button" onClick={refresh}>刷新二维码</button>
+        <button type="button" disabled={!isTauri()} onClick={()=>void invoke("open_project_link",{key:"community"}).then(()=>onError(""),e=>onError(String(e)))}>打开交流群页面</button>
+      </div>
+    </>}
+  </details>;
+}
+
 export function AboutSettings({version,historyUnlocked}:{version:string;historyUnlocked:boolean}){
   const [showAllChanges,setShowAllChanges]=useState(false);
   useEffect(()=>{if(!historyUnlocked)setShowAllChanges(false);},[historyUnlocked]);
@@ -92,9 +141,10 @@ export function AboutSettings({version,historyUnlocked}:{version:string;historyU
       <img className="aboutMark" src={appIcon} alt=""/><div><strong>Afloat Island {version && "v"+version}</strong><p>一方浮屿</p><p>在屏幕顶部查看待办、计时、音乐、文件中转和 AI 状态。</p></div>
     </div></div></section>
     <section className="settingsGroup"><h2>项目与支持</h2><div className="settingsCard">
-      {([["homepage","项目主页"],["feedback","问题反馈"]] as const).map(([key,label])=><div className="settingsRow" key={key}>
+      {([["homepage","项目主页"],["feedback","问题反馈"],["releases","下载新版"]] as const).map(([key,label])=><div className="settingsRow" key={key}>
         <span>{label}</span>{projectLinks[key] ? <button type="button" disabled={!isTauri()} onClick={()=>void invoke("open_project_link",{key}).then(()=>setError(""),e=>setError(String(e)))}>打开{label}</button> : <small>发布后开放</small>}
       </div>)}
+      <CommunityQr onError={setError}/>
       <details><summary>查看开源许可</summary>
         <h3>GNU GPL v3.0</h3><pre className="aboutLicenseText">{license}</pre>
         <h3>Copyright (c) 2026 dayu-tongxue（本项目自有部分）</h3><h3>第三方许可声明</h3><pre className="aboutLicenseText">{notices}</pre>
@@ -121,4 +171,6 @@ export function AboutSettings({version,historyUnlocked}:{version:string;historyU
     <section className="settingsGroup"><h2>更新日志</h2><div className="settingsCard">{(historyUnlocked && showAllChanges?changes:changes.slice(0,3)).map(([release,note])=><div className="settingsRow releaseEntry" key={release}><strong>v{release}</strong><span>{note}</span></div>)}{historyUnlocked && <div className="settingsRow"><button type="button" aria-expanded={showAllChanges} onClick={()=>setShowAllChanges(value=>!value)}>{showAllChanges?"收起旧版本":"查看全部"}</button></div>}</div></section>
   </>;
 }
+
+
 

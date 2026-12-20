@@ -14,7 +14,7 @@ import { listen } from "@tauri-apps/api/event";
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import { CAPSULE_WIDTH_PRESETS, labels, type Activity } from "./capsule";
 import { PluginSettings, PluginIcon, pluginNavigation, usePlugins } from "./Plugins";
-import {CategoryGlyph} from "./CategoryBar";
+import {macNavigationGlyph} from "./MacNavigationGlyph";
 import {NavigationSettings} from "./NavigationSettings";
 import {orderNavigation} from "./navigationOrder";
 import { ShortcutSettings } from "./ShortcutSettings";
@@ -429,17 +429,16 @@ export function SettingsWindow() {
             change={(key,value)=>changeSettings({...settings,[key]:Number(value)})}/>}
           {category === "navigation" && <section className="settingsGroup">
               <h2>分类顺序与显示</h2>
-              <label className="settingsRow">图标风格 <IslandSelect aria-label="图标风格" value={settings.navigationIconStyle} onValue={value=>changeSettings({...settings,navigationIconStyle:value==="mac"?"mac":"classic"})}><option value="classic">经典</option><option value="mac">圆润实心风格</option></IslandSelect></label>
               <NavigationSettings order={settings.navigationOrder} rows={[
                 ...pages.map(([id,,label],index)=>{
                   const bit=1 << index, checked=Boolean(settings.navigationMask & bit);
                   const next={...settings,navigationMask:settings.navigationMask ^ bit};
-                  return {id,label,icon:<CategoryGlyph id={id}/>,visible:checked,locked:!visiblePages(next).length,toggle:()=>changeSettings(next)};
+                  return {id,label,icon:macNavigationGlyph(id),visible:checked,locked:!visiblePages(next).length,toggle:()=>changeSettings(next)};
                 }),
                 ...pluginRows.map(row=>{
                   const hidden=settings.hiddenPluginNavigation;
                   const visible=!hidden.includes(row.id);
-                  return {...row,icon:<PluginIcon manifest={row.manifest}/>,visible,toggle:()=>changeSettings({
+                  return {...row,icon:macNavigationGlyph(row.page) ?? <PluginIcon manifest={row.manifest}/>,visible,toggle:()=>changeSettings({
                     ...settings,hiddenPluginNavigation:visible?[...hidden,row.id]:hidden.filter(id=>id!==row.id),
                   })};
                 }),
@@ -572,7 +571,7 @@ onChange={event=>changeSettings({...settings,glassGradientCurve:event.currentTar
                 </IslandSelect>
               </label>
             </Group>
-            <details className="settingsAdvanced"><summary>高级光效</summary>
+            {appearanceUnlocked && <details className="settingsAdvanced"><summary>高级光效</summary>
               <GlassLayerInspector settings={settings} soloLayer={soloLayer}
                 stop={endPreview}
                 isolate={layer=>{
@@ -587,8 +586,8 @@ onChange={event=>changeSettings({...settings,glassGradientCurve:event.currentTar
                     sync({hiddenGlass:[]});
                   }
                 }}/>
-            </details>
-            {settings.classicMode===2 && <details className="settingsAdvanced"><summary>液态玻璃参数</summary>
+            </details>}
+            {appearanceUnlocked && settings.classicMode===2 && <details className="settingsAdvanced"><summary>液态玻璃参数</summary>
               {liquidGlassControls()}
             </details>}
           </>}

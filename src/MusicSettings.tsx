@@ -2,9 +2,10 @@ import { IslandSelect } from "./IslandControls";
 import {RoundnessControl} from "./RoundnessControl";
 import { useState } from "react";
 import { PlaybackIcon } from "./PlaybackIcon";
-import { useMedia, sourceLabel } from "./media";
+import { useCover, useMedia, sourceLabel } from "./media";
 
 const statuses:Record<string,string> = {
+  qq_audio:"已检测到 QQ 音乐进程的音频输出。",
   connecting:"正在连接播放器…",
   not_running:"未检测到所选播放器运行。",
   no_session:"当前未发现系统媒体会话。请开始播放，并检查播放器的系统媒体控制设置。",
@@ -27,7 +28,10 @@ export function MusicControlSettings({roundness,onRoundness}:{roundness:number;o
     </div></section>
   </>;
 }
-export function MusicSettings() { const player=useMedia(); return <>
+export function MusicSettings() { const player=useMedia();
+  const cover=useCover(player.media);
+  const m=player.media;
+  return <>
     <section className="settingsGroup"><h2>播放来源</h2><div className="settingsCard">
       <label className="settingsRow">来源
         <IslandSelect aria-label="播放来源" value={player.preference} onValue={value=>player.setPreference(value)}>
@@ -39,6 +43,12 @@ export function MusicSettings() { const player=useMedia(); return <>
       </label>
       <p className="settingsRow connectionSummary" role="status">{statuses[player.status] || player.status}</p>
       {player.media && <p className="settingsRow">进度拖动 · {player.media.canSeek && !player.media.estimated && player.media.duration ? "可用" : "当前来源未提供"}</p>}
+      {player.qq?.version && <p className="settingsRow">QQ 音乐 {player.qq.version} · 音频输出{player.qq.output===null?"未检测到会话":player.qq.output?"活跃":"静音"} · 系统媒体{player.sessions.some(id=>/qqmusic/i.test(id))?"已连接":"未连接"}</p>}
+      {m && <>
+        <p className="settingsRow">歌曲信息{m.source==="qq-window" && m.title==="QQ 音乐"?"未提供":"已读取"} · 封面{cover?"已读取":"未获取"}</p>
+        <p className="settingsRow">播放/暂停{m.canToggle?"已检测":"不可用"} · 上一首{m.canPrevious?"已检测":"不可用"} · 下一首{m.canNext?"已检测":"不可用"}</p>
+        {m.source==="qq-window" && !m.canToggle && <p className="settingsRow">未检测到可调用的播放按钮，请检查 QQ 音乐的系统媒体控制设置。</p>}
+      </>}
       {player.error && <p className="settingsRow" role="alert">{player.error}</p>}
       {player.media && <p className="settingsRow">{sourceLabel(player.media.source)} · {player.media.playbackKnown ? player.media.playing ? "正在播放" : "已暂停" : "播放状态不可用"}</p>}
       {player.media?.estimated && <p className="settingsRow">进度为估算值，播放器未提供真实时间轴。</p>}

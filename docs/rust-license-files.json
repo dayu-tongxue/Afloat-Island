@@ -40,7 +40,8 @@
     "version": "0.3.0",
     "license": "BSD-3-Clause",
     "files": [
-      null
+      "LICENSE",
+      "SOURCE.txt"
     ]
   },
   {
@@ -288,7 +289,9 @@
     "version": "5.4.3",
     "license": "BSL-1.0",
     "files": [
-      null
+      "LICENSE",
+      "README.md",
+      "SOURCE.txt"
     ]
   },
   {
@@ -913,7 +916,9 @@
     "version": "0.16.7",
     "license": "MIT OR Apache-2.0",
     "files": [
-      null
+      "LICENSE-APACHE",
+      "LICENSE-MIT",
+      "SOURCE.txt"
     ]
   },
   {
@@ -1579,7 +1584,8 @@
     "version": "0.38.0",
     "license": "MPL-2.0",
     "files": [
-      null
+      "MPL-2.0.txt",
+      "SOURCE.txt"
     ]
   },
   {
@@ -2243,7 +2249,8 @@
     "version": "0.39.1",
     "license": "MIT",
     "files": [
-      null
+      "LICENSE",
+      "SOURCE.txt"
     ]
   },
   {
@@ -2251,7 +2258,8 @@
     "version": "0.8.1",
     "license": "MIT",
     "files": [
-      null
+      "LICENSE",
+      "SOURCE.txt"
     ]
   },
   {
@@ -2259,7 +2267,8 @@
     "version": "0.39.1",
     "license": "MIT",
     "files": [
-      null
+      "LICENSE",
+      "SOURCE.txt"
     ]
   },
   {

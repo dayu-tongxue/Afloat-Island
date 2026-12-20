@@ -3,8 +3,8 @@ import { useEffect, useRef, useState } from "react";
 import { invoke, isTauri } from "@tauri-apps/api/core";
 
 import { listen } from "@tauri-apps/api/event";
-import {steadyAnchor} from "./musicPositionAnchor";
-import {progressState} from "./musicProgressState";
+import {acceptMediaReading} from "./musicPositionAnchor";
+import {captureClock,currentMedia,boundedSeconds,type PlaybackClock} from "./musicProgressState";
 
 export type Media = {
   source: string; title: string; artist: string; album: string;
@@ -31,13 +31,16 @@ export function useMedia() {
   });
   const [status, setStatus] = useState("connecting");
   const [sessions, setSessions] = useState<string[]>([]);
+  const [qq,setQQ]=useState<{version:string|null;output:boolean|null;active:boolean}|null>(null);
   const previous = useRef<string | null>(null);
-  const anchor = useRef<{media: Media; at: number} | null>(null);
+  const anchor = useRef<PlaybackClock | null>(null);
   const seekGeneration=useRef(0);
   const seekInFlight=useRef(false);
+  const expectedPlayback=useRef<{source:string;playing?:boolean;track?:string;until:number}|null>(null);
   const setPreference = (value: string) => {
     if (!["auto", "netease", "qq"].includes(value) && !value.startsWith("session:")) return;
     try { localStorage.setItem("island-music-source", value); } catch { /* Keep the current selection usable. */ }
+    expectedPlayback.current=null;
     previous.current = null;
     seekGeneration.current++;
     seekInFlight.current=false;
@@ -73,27 +76,23 @@ export function useMedia() {
       reading = true;
       const generation=seekGeneration.current;
       try {
-        const result = await invoke<{media: Media | null; status: string; sessions: string[]}>("media_state", {preference, previous: previous.current});
+        const result = await invoke<{media: Media | null; status: string; sessions: string[]; qq:typeof qq}>("media_state", {preference, previous: previous.current});
         if (!disposed && generation===seekGeneration.current && !seekInFlight.current) {
+          setQQ(result.qq);
           const next = result.media;
-          if(next) next.updatedAt=Date.now();
+          const expected=expectedPlayback.current;
+          if(expected && next?.source===expected.source) {
+            const unchanged=expected.track!==undefined
+              ? musicTrackKey(next)===expected.track
+              : !next.playbackKnown || next.playing!==expected.playing;
+            if(unchanged && performance.now()<expected.until) { queued=true; return; }
+            if(unchanged) setError("未能确认播放器状态变化，请检查播放器。");
+          }
+          expectedPlayback.current=null;
           setSessions(result.sessions);
-          const old = anchor.current;
-          if (next) {
-            const same = old && old.media.source === next.source && old.media.title === next.title && old.media.artist === next.artist;
-            if (next.position === null && next.playbackKnown) {
-              next.position = same ? (old.media.position ?? 0) + (old.media.playing ? (performance.now() - old.at) / 1000 : 0) : 0;
-              next.estimated = true;
-              next.canSeek = false;
-            }
-            if(old && next.position!==null && old.media.position!==null && !next.estimated && !old.media.estimated) {
-              const kept=steadyAnchor(progressState(old.media),progressState(next));
-              next.position=kept.positionMs/1000;
-              next.updatedAt=kept.updatedAt;
-            }
-            anchor.current = {media: next, at: performance.now()-(Date.now()-(next.updatedAt ?? Date.now()))};
-          } else anchor.current = null;
-          setMedia(next);
+          const clock=next?acceptMediaReading(anchor.current,next,performance.now(),Date.now()):null;
+          anchor.current=clock;
+          setMedia(clock?.media??null);
           setStatus(previous=>{if(previous!==result.status)diagnostic(result.status==="read_error"?"media_error":"media_connection");return result.status;});
           previous.current = result.media?.source ?? null;
         }
@@ -101,7 +100,7 @@ export function useMedia() {
         if (!disposed) setStatus("read_error");
       } finally {
         reading = false;
-        if (!disposed) schedule(queued ? 80 : 2500);
+        if (!disposed) schedule(queued ? 80 : 1000);
         queued = false;
       }
     }
@@ -122,37 +121,46 @@ export function useMedia() {
     const timer = window.setInterval(() => {
       const current = anchor.current;
       if (!current || !current.media.playing || current.media.position === null) return;
-      const position = current.media.position + (performance.now() - current.at) / 1000;
-      setMedia({...current.media, updatedAt:Date.now(), position: current.media.duration === null ? position : Math.min(position, current.media.duration)});
+      setMedia(currentMedia(current,performance.now(),Date.now()));
     }, 250);
     return () => clearInterval(timer);
   }, []);
   const control = async (action: "toggle" | "previous" | "next" | "seek", seconds?: number) => {
-    if (!media) return;
+    if (!media || seekInFlight.current) return;
     if(action==="seek" && (!media.canSeek || media.estimated || seconds===undefined || !Number.isFinite(seconds))) return;
+    expectedPlayback.current=null;
     const generation=++seekGeneration.current;
-    seekInFlight.current=action==="seek";
+    seekInFlight.current=true;
     const before=anchor.current;
-    if(action==="seek" && seconds!==undefined) {
-      const position=Math.max(0,media.duration===null ? seconds : Math.min(seconds,media.duration));
+    if(action==="toggle" && media.playbackKnown) {
+      const current=before?currentMedia(before,performance.now(),Date.now()):media;
+      const optimistic={...current,playing:!current.playing,updatedAt:Date.now()};
+      anchor.current=captureClock(optimistic,performance.now());
+      setMedia(optimistic);
+    } else if(action==="seek" && seconds!==undefined) {
+      const position=boundedSeconds(seconds,media.duration);
       const optimistic={...media,position,updatedAt:Date.now()};
-      anchor.current={media:optimistic,at:performance.now()};
+      anchor.current=captureClock(optimistic,performance.now());
       setMedia(optimistic);
     }
     try {
-      if (!await invoke<boolean>("media_control", {source:media.source,action,seconds,expectedTrack:action==="seek"?musicTrackKey(media):null})) throw new Error();
+      if (!await invoke<boolean>("media_control", {source:media.source,action,seconds,automatic:preference==="auto",expectedTrack:action==="seek"?musicTrackKey(media):null})) throw new Error();
       if(generation!==seekGeneration.current) return;
+      if(action==="toggle" && anchor.current?.media.playbackKnown) expectedPlayback.current={source:media.source,playing:anchor.current.media.playing,until:performance.now()+1500};
+      if(action==="previous" || action==="next") {
+        expectedPlayback.current={source:media.source,track:musicTrackKey(media),until:performance.now()+1800};
+      }
       diagnostic("media_ok");
       setError("");
       try { localStorage.setItem("island-music-error",""); } catch { /* Local feedback still works. */ }
     } catch {
       if(generation!==seekGeneration.current) return;
-      if(action==="seek" && before) {
+      if((action==="seek" || action==="toggle") && before) {
         anchor.current=before;
-        setMedia(before.media);
+        setMedia(currentMedia(before,performance.now(),Date.now()));
       }
       diagnostic("media_error");
-      const message="当前播放器无法执行此操作";
+      const message=media.source==="qq-window"?"QQ 音乐未接受操作，请在播放器内控制。":"当前播放器无法执行此操作";
       setError(message);
       try { localStorage.setItem("island-music-error",message); } catch { /* Local feedback still works. */ }
     } finally {
@@ -163,7 +171,7 @@ export function useMedia() {
       }
     }
   };
-  return {media, control, error, preference, setPreference, status, sessions, refresh: () => refresh(value => value + 1)};
+  return {media, qq, control, error, preference, setPreference, status, sessions, refresh: () => refresh(value => value + 1)};
 }
 function sameCover(a: ArrayBuffer, b: ArrayBuffer) {
   if (a.byteLength !== b.byteLength) return false;
@@ -176,7 +184,7 @@ export function useCover(media: Media | null) {
   const source = media?.source, title = media?.title, album = media?.album, artist = media?.artist;
   useEffect(() => {
     setCover("");
-    if (!source || source.endsWith("-window") || !isTauri()) return;
+    if (!source || !isTauri() || (source==="qq-window" && title==="QQ 音乐")) return;
     let active = true, url = "", retry = 0, last: ArrayBuffer | undefined;
     const started = performance.now();
     const read = async () => {

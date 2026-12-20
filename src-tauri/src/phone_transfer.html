@@ -1,6 +1,6 @@
 <!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'self'; base-uri 'none'"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Island Rebuild 手机互传</title>
 <style>body{font:17px system-ui;margin:2rem auto;padding:0 1.25rem;max-width:34rem;background:#14171d;color:#edf3fa}h1{font-size:24px}a{color:#9ee6ff}li{margin:1rem 0;overflow-wrap:anywhere}button,input{font:inherit}progress{width:100%}</style>
-<h1>手机互传</h1><p id="status" role="status">正在配对…</p><h2>上传给电脑</h2><p id="uploadStatus" role="status"></p><input id="files" type="file" multiple hidden><progress id="progress" hidden></progress><h2>电脑发来的文件</h2><p id="downloadStatus" role="status"></p><ul id="offers"></ul>
+<h1>手机互传</h1><p>仅使用可信 Wi-Fi。HTTP 未加密，二维码 3 分钟有效，会话从生成起最多 60 分钟。</p><p id="status" role="status">正在配对…</p><h2>上传给电脑</h2><p id="uploadStatus" role="status"></p><input id="files" type="file" multiple hidden><progress id="progress" hidden></progress><h2>电脑发来的文件</h2><p id="downloadStatus" role="status"></p><ul id="offers"></ul>
 <script>
 const token=location.hash.slice(1), statusLabel=document.querySelector('#status'), files=document.querySelector('#files'), progress=document.querySelector('#progress'), offers=document.querySelector('#offers');
 const uploadStatus=document.querySelector('#uploadStatus'), downloadStatus=document.querySelector('#downloadStatus');
@@ -17,7 +17,7 @@ async function connect(){
   }
   const current=await state();
   if(!current.approved){statusLabel.textContent='请在 Windows 上确认连接。';setTimeout(()=>connect().catch(expired),1000);return;}
-  statusLabel.textContent='已连接，可同时上传和下载。';
+  statusLabel.textContent='已连接，可同时上传和下载。剩余 '+Math.ceil(current.sessionSeconds/60)+' 分钟。';
   files.hidden=false;
   renderOffers(current);
   setTimeout(poll,1000);
@@ -62,7 +62,7 @@ function renderOffers(current){
 async function poll(){
   try{
     const current=await state();if(!current.approved){expired();return;}
-    failures=0;statusLabel.textContent='已连接，可同时上传和下载。';renderOffers(current);
+    failures=0;statusLabel.textContent='已连接，可同时上传和下载。剩余 '+Math.ceil(current.sessionSeconds/60)+' 分钟。';renderOffers(current);
   }catch{if(++failures>=4){expired();return;}statusLabel.textContent='连接暂时中断，正在重试…';}
   setTimeout(poll,1000);
 }

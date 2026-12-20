@@ -22,13 +22,22 @@
       "../LICENSE": "licenses/LICENSE",
       "../licenses/": "licenses/",
       "../THIRD_PARTY_NOTICES.md": "licenses/THIRD_PARTY_NOTICES.md",
-      "../release-resources/Island-Rebuild-Phone-Transfer-1.0.4.island-plugin": "bundled-plugins/phone.island-plugin",
-      "../release-resources/Island-Rebuild-DeepSeek-Translation-1.0.3.island-plugin": "bundled-plugins/translation.island-plugin"
+      "../release-resources/Island-Rebuild-Phone-Transfer-1.0.5.island-plugin": "bundled-plugins/phone.island-plugin",
+      "../release-resources/Island-Rebuild-DeepSeek-Translation-1.0.3.island-plugin": "bundled-plugins/translation.island-plugin",
+      "../docs/copyright-review-6.1.16.md": "licenses/copyright-review-6.1.16.md",
+      "../docs/copyright-overlap-6.1.16.json": "licenses/copyright-overlap-6.1.16.json",
+      "../docs/assets-provenance.md": "licenses/assets-provenance.md",
+      "../docs/service-permission-review-6.1.16.md": "licenses/service-permission-review-6.1.16.md",
+      "../docs/native-plugin-provenance.json": "licenses/native-plugin-provenance.json",
+      "../docs/copyright-review-6.1.17.md": "licenses/copyright-review-6.1.17.md",
+      "../docs/copyright-review-6.1.19.md": "licenses/copyright-review-6.1.19.md",
+      "../docs/copyright-overlap-6.1.19.json": "licenses/copyright-overlap-6.1.19.json",
+      "../docs/copyright-review-6.1.24.md": "licenses/copyright-review-6.1.24.md",
+      "../docs/copyright-overlap-6.1.24.json": "licenses/copyright-overlap-6.1.24.json",
+      "../docs/copyright-review-6.1.25.md": "licenses/copyright-review-6.1.25.md"
     }
   },
   "build": {
     "beforeBuildCommand": "node node_modules/vite/bin/vite.js build"
   }
 }
-
-

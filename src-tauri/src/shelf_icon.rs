@@ -1,209 +1,128 @@
-// Copyright (C) 2026 flyl1u and contributors. Source comparison: Fly Island 3.2.7, src-tauri/src/win32/icon.rs. Attribution updated in Afloat Island 6.1.4.
-// Adapted from Fly Island src-tauri/src/win32/icon.rs; GPL-3.0.
-// Source: https://github.com/flyl1u/fly-island ; upstream copyright retained.
-//! Icons as RGBA pixels: the icon an executable shows in Explorer, for labelling where an
-//! agent session runs (Orca, Windows Terminal, VS Code, ...), and the shell icon of a file or
-//! file type, for the file shelf.
-
+// Historical source: Fly Island (flyl1u and contributors, GPL-3.0), see THIRD_PARTY_NOTICES.
+// 6.1.8 implementation: render an owned Shell icon onto two opaque GDI canvases.
 use std::{ffi::c_void, mem::size_of};
+use windows::{core::PCWSTR, Win32::{
+    Graphics::Gdi::{CreateCompatibleDC, CreateDIBSection, DeleteDC, DeleteObject, GdiFlush,
+        SelectObject, BITMAPINFO, BITMAPINFOHEADER, BI_RGB, DIB_RGB_COLORS, HGDIOBJ},
+    Storage::FileSystem::FILE_ATTRIBUTE_NORMAL,
+    UI::{Controls::{IImageList, ILD_TRANSPARENT},
+        Shell::{SHGetFileInfoW, SHGetImageList, SHFILEINFOW, SHGFI_SYSICONINDEX,
+            SHGFI_USEFILEATTRIBUTES, SHIL_EXTRALARGE},
+        WindowsAndMessaging::{DestroyIcon, DrawIconEx, HICON, DI_NORMAL}},
+    System::Com::{CoInitializeEx, CoUninitialize, COINIT_MULTITHREADED},
+}};
 
-use windows::{
-    core::PCWSTR,
-    Win32::{
-        Graphics::Gdi::{
-            CreateCompatibleDC, DeleteDC, DeleteObject, GetDIBits, GetObjectW, BITMAP, BITMAPINFO,
-            BITMAPINFOHEADER, BI_RGB, DIB_RGB_COLORS, HBITMAP, HGDIOBJ,
-        },
-        Storage::FileSystem::{FILE_ATTRIBUTE_NORMAL},
-        UI::{
-            Controls::{IImageList, ILD_TRANSPARENT},
-            Shell::{
-                SHGetFileInfoW, SHGetImageList, SHFILEINFOW, SHGFI_SYSICONINDEX,
-                SHGFI_USEFILEATTRIBUTES, SHIL_EXTRALARGE,
-            },
-            WindowsAndMessaging::{DestroyIcon, GetIconInfo, HICON, ICONINFO},
-        },
-    },
-};
-
-struct ComApartment;
-impl ComApartment { fn multithreaded() -> Result<Self,()> {
- unsafe { windows::Win32::System::Com::CoInitializeEx(None, windows::Win32::System::Com::COINIT_MULTITHREADED) }.ok().map(|_|Self).map_err(|_|())
-}}
-impl Drop for ComApartment { fn drop(&mut self){unsafe{windows::Win32::System::Com::CoUninitialize()}} }
-
-
-/// An icon's pixels, rows top to bottom, 4 bytes (R, G, B, A) each.
 pub(crate) struct IconPixels {
     pub(crate) width: u32,
     pub(crate) height: u32,
     pub(crate) rgba: Vec<u8>,
 }
-
-/// Owns an icon handle and destroys it when dropped.
-struct IconHandle(HICON);
-
-impl Drop for IconHandle {
-    fn drop(&mut self) {
-        // SAFETY: the icon came from ExtractIconExW, is owned only by this value, and is
-        // destroyed exactly once here.
-        let _ = unsafe { DestroyIcon(self.0) };
-    }
-}
-
-/// Owns a bitmap from GetIconInfo and deletes it when dropped.
-struct BitmapHandle(HBITMAP);
-
-impl Drop for BitmapHandle {
-    fn drop(&mut self) {
-        if !self.0.is_invalid() {
-            // SAFETY: GetIconInfo hands the caller ownership of its bitmaps; each is
-            // deleted exactly once here.
-            let _ = unsafe { DeleteObject(HGDIOBJ(self.0 .0)) };
-        }
-    }
-}
-
-/// Where [`shell_icon`] takes an icon from.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub(crate) enum ShellIconSource {
-    /// The file or folder itself: its own icon (an executable's, a shortcut's target's).
-    /// Reads the disk.
-    Item,
-    /// Only the name's file type, as if a file of that name existed. Never touches the disk.
-    FileType,
+pub(crate) enum ShellIconSource { Item, FileType }
 
+struct Apartment(bool);
+impl Drop for Apartment {
+    fn drop(&mut self) { if self.0 { unsafe { CoUninitialize() } } }
+}
+struct OwnedIcon(HICON);
+impl Drop for OwnedIcon {
+    fn drop(&mut self) { let _ = unsafe { DestroyIcon(self.0) }; }
 }
 
-/// The extra-large (48 px at 100% scaling) Explorer icon for `path`, or `None` when the shell
-/// has none for it.
 pub(crate) fn shell_icon(path: &str, source: ShellIconSource) -> Option<IconPixels> {
-    // The shell's image lists want COM; a thread that already has it keeps its own.
-    let _com = ComApartment::multithreaded().ok();
-    let wide: Vec<u16> = path.encode_utf16().chain(std::iter::once(0)).collect();
-    let (attributes, flags) = match source {
-        ShellIconSource::Item => (FILE_ATTRIBUTE_NORMAL, SHGFI_SYSICONINDEX),
-        ShellIconSource::FileType => (FILE_ATTRIBUTE_NORMAL, SHGFI_SYSICONINDEX | SHGFI_USEFILEATTRIBUTES),
-    };
+    if path.contains('\0') { return None; }
+    let _apartment = Apartment(unsafe { CoInitializeEx(None, COINIT_MULTITHREADED) }.is_ok());
+    let name: Vec<_> = path.encode_utf16().chain([0]).collect();
+    let mut flags = SHGFI_SYSICONINDEX;
+    if source == ShellIconSource::FileType { flags |= SHGFI_USEFILEATTRIBUTES; }
     let mut info = SHFILEINFOW::default();
-    // SAFETY: `wide` is a NUL-terminated UTF-16 path that outlives the call; `info` is a
-    // valid SHFILEINFOW of the size passed. SHGFI_SYSICONINDEX returns no icon handle to free.
-    let found = unsafe {
-        SHGetFileInfoW(
-            PCWSTR(wide.as_ptr()),
-            attributes,
-            Some(&mut info),
-            size_of::<SHFILEINFOW>() as u32,
-            flags,
-        )
-    };
-    if found == 0 {
-        return None;
-    }
-    // SAFETY: SHGetImageList takes no pointers here and returns an owned interface.
+    if unsafe { SHGetFileInfoW(PCWSTR(name.as_ptr()), FILE_ATTRIBUTE_NORMAL, Some(&mut info),
+        size_of::<SHFILEINFOW>() as u32, flags) } == 0 { return None; }
     let list: IImageList = unsafe { SHGetImageList(SHIL_EXTRALARGE as i32) }.ok()?;
-    // SAFETY: `list` is a live image list and `info.iIcon` an index the shell just gave for it;
-    // the returned icon is owned by the caller and destroyed by IconHandle.
-    let icon = unsafe { list.GetIcon(info.iIcon, ILD_TRANSPARENT.0) }.ok()?;
-    if icon.is_invalid() {
-        return None;
-    }
-    icon_pixels(&IconHandle(icon))
+    let mut width = 0;
+    let mut height = 0;
+    unsafe { list.GetIconSize(&mut width, &mut height) }.ok()?;
+    if !(1..=256).contains(&width) || !(1..=256).contains(&height) { return None; }
+    let raw = unsafe { list.GetIcon(info.iIcon, ILD_TRANSPARENT.0) }.ok()?;
+    if raw.is_invalid() { return None; }
+    let icon = OwnedIcon(raw);
+    let dark = render(&icon, width, height, 0)?;
+    let light = render(&icon, width, height, 255)?;
+    Some(IconPixels { width: width as u32, height: height as u32, rgba: recover_rgba(&dark, &light) })
 }
 
-fn icon_pixels(icon: &IconHandle) -> Option<IconPixels> {
-    let mut info = ICONINFO::default();
-    // SAFETY: the icon handle is live and `info` is a valid ICONINFO to fill.
-    unsafe { GetIconInfo(icon.0, &mut info) }.ok()?;
-    let color = BitmapHandle(info.hbmColor);
-    let mask = BitmapHandle(info.hbmMask);
-    if color.0.is_invalid() {
-        // A monochrome icon; agent hosts and file types do not use one.
-        return None;
-    }
-
-    let mut bitmap = BITMAP::default();
-    // SAFETY: `color.0` is a live bitmap and `bitmap` is a BITMAP of the size passed.
-    let written = unsafe {
-        GetObjectW(
-            HGDIOBJ(color.0 .0),
-            size_of::<BITMAP>() as i32,
-            Some(&mut bitmap as *mut BITMAP as *mut c_void),
-        )
-    };
-    let (width, height) = (u32::try_from(bitmap.bmWidth).ok()?, u32::try_from(bitmap.bmHeight).ok()?);
-    if written == 0 || width == 0 || height == 0 || width > 256 || height > 256 {
-        return None;
-    }
-
-    let mut colors = read_bgra(&color, width, height)?;
-    // Old icons have no alpha channel; their transparency is in the mask instead.
-    if colors.as_chunks::<4>().0.iter().all(|pixel| pixel[3] == 0) {
-        let mask_pixels = read_bgra(&mask, width, height)?;
-        for (pixel, masked) in colors.as_chunks_mut::<4>().0.iter_mut().zip(mask_pixels.as_chunks::<4>().0) {
-            pixel[3] = if masked[0] == 0 { 255 } else { 0 };
-        }
-    }
-    for pixel in colors.as_chunks_mut::<4>().0 {
-        pixel.swap(0, 2);
-    }
-    Some(IconPixels { width, height, rgba: colors })
-}
-
-/// The pixels of `bitmap` as 32-bit BGRA, rows top to bottom.
-fn read_bgra(bitmap: &BitmapHandle, width: u32, height: u32) -> Option<Vec<u8>> {
-    if bitmap.0.is_invalid() {
-        return None;
-    }
-    let mut pixels = vec![0u8; width as usize * height as usize * 4];
-    let mut header = BITMAPINFO {
-        bmiHeader: BITMAPINFOHEADER {
-            biSize: size_of::<BITMAPINFOHEADER>() as u32,
-            biWidth: width as i32,
-            // Negative height: top-down rows.
-            biHeight: -(height as i32),
-            biPlanes: 1,
-            biBitCount: 32,
-            biCompression: BI_RGB.0,
-            ..Default::default()
-        },
-        ..Default::default()
-    };
-    // SAFETY: a memory DC compatible with the screen; deleted below.
+// DrawIconEx applies either alpha blending or the legacy AND/XOR mask.
+// The difference between the two backgrounds recovers coverage for both ordinary formats.
+fn render(icon: &OwnedIcon, width: i32, height: i32, background: u8) -> Option<Vec<u8>> {
     let dc = unsafe { CreateCompatibleDC(None) };
-    if dc.is_invalid() {
-        return None;
-    }
-    // SAFETY: `dc` is live, `bitmap.0` is a live bitmap not selected into any DC,
-    // `pixels` holds `height` rows of `width` 32-bit pixels as `header` describes.
-    let rows = unsafe {
-        GetDIBits(
-            dc,
-            bitmap.0,
-            0,
-            height,
-            Some(pixels.as_mut_ptr() as *mut c_void),
-            &mut header,
-            DIB_RGB_COLORS,
-        )
-    };
-    // SAFETY: `dc` came from CreateCompatibleDC above and is deleted once.
+    if dc.is_invalid() { return None; }
+    let result = (|| {
+        let header = BITMAPINFO { bmiHeader: BITMAPINFOHEADER {
+            biSize: size_of::<BITMAPINFOHEADER>() as u32, biWidth: width, biHeight: -height,
+            biPlanes: 1, biBitCount: 32, biCompression: BI_RGB.0, ..Default::default()
+        }, ..Default::default() };
+        let mut address: *mut c_void = std::ptr::null_mut();
+        let bitmap = unsafe { CreateDIBSection(Some(dc), &header, DIB_RGB_COLORS, &mut address, None, 0) }.ok()?;
+        let object = HGDIOBJ(bitmap.0);
+        let previous = unsafe { SelectObject(dc, object) };
+        let rendered = if previous.is_invalid() || address.is_null() { None } else {
+            let length = width as usize * height as usize * 4;
+            let pixels = unsafe { std::slice::from_raw_parts_mut(address.cast::<u8>(), length) };
+            pixels.fill(background);
+            let drawn = unsafe { DrawIconEx(dc, 0, 0, icon.0, width, height, 0, None, DI_NORMAL) }.is_ok();
+            let flushed = unsafe { GdiFlush() }.as_bool();
+            let copy = (drawn && flushed).then(|| pixels.to_vec());
+            copy
+        };
+        if !previous.is_invalid() { unsafe { SelectObject(dc, previous); } }
+        let _ = unsafe { DeleteObject(object) };
+        rendered
+    })();
     let _ = unsafe { DeleteDC(dc) };
-    (rows == height as i32).then_some(pixels)
+    result
 }
 
-
+fn recover_rgba(black: &[u8], white: &[u8]) -> Vec<u8> {
+    let mut result = Vec::with_capacity(black.len());
+    for (dark, light) in black.chunks_exact(4).zip(white.chunks_exact(4)) {
+        let difference = (0..3).map(|i| i32::from(light[i]) - i32::from(dark[i])).sum::<i32>();
+        let alpha = (255 - ((difference + 1) / 3)).clamp(0, 255);
+        for index in [2, 1, 0] {
+            result.push(if alpha == 0 { 0 } else { ((i32::from(dark[index]) * 255 + alpha / 2) / alpha).min(255) as u8 });
+        }
+        result.push(alpha as u8);
+    }
+    result
+}
 
 #[cfg(test)]
 mod tests {
- use super::*;
- #[test]
- fn real_shell_icons_have_square_rgba_pixels() {
-  let explorer=std::env::var("WINDIR").map(|dir|format!(r"{dir}\explorer.exe")).unwrap_or_default();
-  for (path,source) in [(r"C:\not-present\test.txt",ShellIconSource::FileType),(explorer.as_str(),ShellIconSource::Item)] {
-   let icon=shell_icon(path,source).expect("Windows shell icon");
-   assert_eq!(icon.width,icon.height);assert_eq!(icon.rgba.len(),(icon.width*icon.height*4) as usize);
-   assert!(icon.rgba.chunks_exact(4).any(|pixel|pixel[3]>0));
-  }
- }
+    use super::*;
+    #[test]
+    fn recovers_coverage_and_straight_color() {
+        assert_eq!(recover_rgba(&[0,0,0,0, 0,0,128,0, 40,50,60,0], &[255,255,255,0, 127,127,255,0, 40,50,60,0]),
+            [0,0,0,0, 255,0,0,128, 60,50,40,255]);
+    }
+    #[test]
+    fn repeated_shell_render_releases_gdi_resources() {
+        use windows::Win32::System::Threading::{GetCurrentProcess, GetGuiResources, GR_GDIOBJECTS};
+        let load=|| shell_icon(r"C:\missing\resource-check.txt",ShellIconSource::FileType).unwrap();
+        drop(load());
+        let count=|| unsafe { GetGuiResources(GetCurrentProcess(),GR_GDIOBJECTS) };
+        let before=count();
+        for _ in 0..60 { drop(load()); }
+        let after=count();
+        assert!(after<=before+4,"GDI objects grew from {before} to {after}");
+    }
+    #[test]
+    fn shell_type_and_explorer_icons() {
+        let explorer = std::env::var("WINDIR").unwrap() + r"\explorer.exe";
+        for (path, kind) in [(r"C:\missing\测试.txt", ShellIconSource::FileType),
+            (&explorer, ShellIconSource::Item), (r"C:\missing\测试.png", ShellIconSource::FileType),
+            (r"C:\missing\测试.lnk", ShellIconSource::FileType)] {
+            let icon = shell_icon(path, kind).expect("Shell icon");
+            assert_eq!(icon.rgba.len(), (icon.width * icon.height * 4) as usize);
+            assert!(icon.rgba.chunks_exact(4).any(|p| p[3] > 0));
+        }
+    }
 }

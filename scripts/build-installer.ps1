@@ -14,28 +14,57 @@ $targetRoot = if ($env:CARGO_TARGET_DIR) { $env:CARGO_TARGET_DIR } else { Join-P
 $release = Join-Path $targetRoot "$target/release"
 $nsis = Join-Path $release 'nsis/x64'
 $source = Join-Path $nsis 'installer.nsi'
-$script = Get-Content -Raw -LiteralPath $source
+$script = (Get-Content -Raw -LiteralPath $source).Replace("`r`n", "`n")
 $startup = Join-Path $PWD 'src-tauri/nsis/startup.nsh'
+$upgrade = Join-Path $PWD 'src-tauri/nsis/upgrade.nsh'
+$closeScript = Join-Path $PWD 'src-tauri/nsis/close-running.ps1'
+$closeInclude = Join-Path $PWD 'src-tauri/nsis/close-running.nsh'
 # Keep the legacy registry identities even when the product display name changes.
 $changes = [ordered]@{
     '!define UNINSTKEY "Software\Microsoft\Windows\CurrentVersion\Uninstall\${PRODUCTNAME}"' = '!define UNINSTKEY "Software\Microsoft\Windows\CurrentVersion\Uninstall\Island Rebuild"'
     '!define MANUPRODUCTKEY "${MANUKEY}\${PRODUCTNAME}"' = '!define MANUPRODUCTKEY "${MANUKEY}\Island Rebuild"'
-    '!insertmacro MUI_PAGE_FINISH' = @"
+    'Var ReinstallPageCheck' = "!include `"$upgrade`"`nVar ReinstallPageCheck"
+    'Function PageReinstall' = @'
+Function PageReinstall
+  ${If} $IslandUpgradeMode != ""
+    Call IslandShowUpgrade
+    Return
+  ${EndIf}
+'@
+    'Function PageLeaveReinstall' = @'
+Function PageLeaveReinstall
+  ${If} $IslandUpgradeMode != ""
+    Return
+  ${EndIf}
+'@
+    "FunctionEnd`n`n`nSection EarlyChecks" = "  Call IslandDetectUpgrade`nFunctionEnd`n`n`nSection EarlyChecks"
+    "!define MUI_PAGE_CUSTOMFUNCTION_PRE SkipIfPassive`n!insertmacro MUI_PAGE_WELCOME" = "!define MUI_PAGE_CUSTOMFUNCTION_PRE IslandSkipUpgradePages`n!insertmacro MUI_PAGE_WELCOME"
+    "!define MUI_PAGE_CUSTOMFUNCTION_PRE SkipIfPassive`n!insertmacro MUI_PAGE_DIRECTORY" = "!define MUI_PAGE_CUSTOMFUNCTION_PRE IslandSkipUpgradePages`n!insertmacro MUI_PAGE_DIRECTORY"
+    '!insertmacro MUI_PAGE_INSTFILES' = @"
 !include "$startup"
-!define MUI_PAGE_CUSTOMFUNCTION_SHOW IslandShowStartup
-!define MUI_PAGE_CUSTOMFUNCTION_LEAVE IslandApplyStartup
-!insertmacro MUI_PAGE_FINISH
 !insertmacro IslandStartupFunctions
+!define ISLAND_CLOSE_HELPER "$closeScript"
+!include "$closeInclude"
+Page custom IslandShowStartup IslandRememberChoice
+!insertmacro MUI_PAGE_INSTFILES
 "@
+    '!insertmacro NSIS_HOOK_PREINSTALL' = "Call IslandEnsureClosed`n    !insertmacro NSIS_HOOK_PREINSTALL"
     'Function .onInit' = "Function .onInit`n  Call IslandRememberStartup"
-    '!insertmacro NSIS_HOOK_POSTINSTALL' = "!insertmacro NSIS_HOOK_POSTINSTALL`n    Call IslandPreserveStartup"
+    '!insertmacro NSIS_HOOK_POSTINSTALL' = "!insertmacro NSIS_HOOK_POSTINSTALL`n    Call IslandApplyStartup"
 }
 foreach ($anchor in $changes.Keys) {
-    if ([regex]::Matches($script, '(?m)^\s*' + [regex]::Escape($anchor) + '[ \t]*\r?$').Count -ne 1) {
+    $pattern = '(?m)^[ \t]*' + [regex]::Escape($anchor) + '[ \t]*\r?$'
+    if ([regex]::Matches($script, $pattern).Count -ne 1) {
         throw "Unexpected Tauri installer template: $anchor"
     }
-    $script = $script.Replace($anchor, $changes[$anchor])
+    $replacement = $changes[$anchor]
+    $script = [regex]::Replace($script, $pattern, [System.Text.RegularExpressions.MatchEvaluator]{ param($match) $replacement })
 }
+$installAnchor = '!insertmacro CheckIfAppIsRunning "${MAINBINARYNAME}.exe" "${PRODUCTNAME}"' + "`n`n  ; Copy main executable`n  File"
+if ([regex]::Matches($script, [regex]::Escape($installAnchor)).Count -ne 1) {
+    throw 'Unexpected Tauri program installation section.'
+}
+$script = $script.Replace($installAnchor, "Call IslandRemovePreviousVersion`n`n  ; Copy main executable`n  File")
 $custom = Join-Path $nsis 'installer-startup.nsi'
 $script.Replace('!define OUTFILE "nsis-output.exe"', '!define OUTFILE "nsis-startup.exe"') |
     Set-Content -LiteralPath $custom -Encoding utf8BOM
@@ -55,6 +84,7 @@ $full = if ($Config -match '(phone|full)-release') { '-Full' } else { '' }
 $output = Join-Path $bundle "Afloat-Island-$version$full-x64-Setup.exe"
 Copy-Item -LiteralPath (Join-Path $nsis 'nsis-startup.exe') -Destination $output -Force
 Get-FileHash -LiteralPath $output -Algorithm SHA256
+
 
 
 

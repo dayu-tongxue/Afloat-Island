@@ -134,7 +134,7 @@ mod tests{
     fn verifies_release_artifact_when_provided(){
         let Some(path)=std::env::var_os("ISLAND_PHONE_TEST_PACKAGE") else{return;};
         let package=verify(&std::fs::read(&path).unwrap()).ok().unwrap();
-        assert!(matches!(package.version.as_str(),"1.0.0"|"1.0.1"|"1.0.2"|"1.0.3"|"1.0.4"));
+        assert!(matches!(package.version.as_str(),"1.0.0"|"1.0.1"|"1.0.2"|"1.0.3"|"1.0.4"|"1.0.5"));
         assert!(package.worker.starts_with(b"MZ"));
         assert!(package.desktop.contains("island-phone-v1"));
         assert!(package.safari.contains("Safari"));
@@ -177,7 +177,11 @@ pub(crate) fn root(window:&WebviewWindow)->Result<PathBuf,String>{
 }
 fn package_path(root:&Path)->PathBuf{root.join("phone-plugin-v1").join("active.island-plugin")}
 pub(crate) fn installed(root:&Path)->Result<Option<VerifiedPackage>,String>{
-    let path=package_path(root);
+    read_package_bytes(&package_path(root))?.map(|bytes|verify(&bytes)).transpose()
+}
+
+// I/O failure is distinct from an invalid signature. Never overwrite an unreadable version.
+pub(crate) fn read_package_bytes(path:&Path)->Result<Option<Vec<u8>>,String>{
     let file=match fs::File::open(path){
         Ok(file)=>file,
         Err(e) if e.kind()==std::io::ErrorKind::NotFound=>return Ok(None),
@@ -186,7 +190,7 @@ pub(crate) fn installed(root:&Path)->Result<Option<VerifiedPackage>,String>{
     use std::io::Read;
     let mut bytes=Vec::new();
     file.take((MAX_PACKAGE+1) as u64).read_to_end(&mut bytes).map_err(|e|e.to_string())?;
-    verify(&bytes).map(Some)
+    Ok(Some(bytes))
 }
 pub(crate) fn stage(root:&Path,package:&VerifiedPackage)->Result<PathBuf,String>{
     use std::io::Write;
@@ -234,9 +238,10 @@ pub async fn phone_package_install(window:WebviewWindow,source:String,reload:Opt
     let reload=reload.unwrap_or(false);
     let version=tauri::async_runtime::spawn_blocking(move||->Result<String,String>{
         let package=verify(source.as_bytes())?;
+        let _bundle=crate::bundled_plugins::lock()?;
         let _guard=CHANGE.lock().map_err(|_|"互传状态不可用。")?;
         if crate::phone_worker_host::running(){return Err("请先结束手机互传会话。".into());}
-        if !reload && fs::read(package_path(&root)).is_ok_and(|current|current==source.as_bytes()){return Ok(package.version);}
+        if !reload && fs::read(package_path(&root)).is_ok_and(|current|current==source.as_bytes()){crate::bundled_plugins::mark_installed(&root,"island.phone-transfer")?;return Ok(package.version);}
         let version=|v:&str|v.split('.').map(|part|part.parse::<u32>().unwrap_or(0)).collect::<Vec<_>>();
         if installed(&root)?.is_some_and(|old|{
             let order=version(&old.version).cmp(&version(&package.version));
@@ -260,9 +265,11 @@ pub async fn phone_package_install(window:WebviewWindow,source:String,reload:Opt
         })();
         let _=fs::remove_file(pending);
         result?;
+        crate::bundled_plugins::mark_installed(&root,"island.phone-transfer")?;
         Ok(package.version)
     }).await.map_err(|e|e.to_string())??;
     let _=window.emit_to("main","island-phone-package",());
+    let _=window.emit("island-bundles-changed",());
     Ok(version)
 }
 
@@ -310,30 +317,32 @@ pub(crate) fn desktop_response(ctx:tauri::UriSchemeContext<'_,tauri::Wry>,reques
       .body(body.into_bytes()).unwrap()
 }
 
-pub(crate) fn seed_bundled(root:&Path,source:&Path,library:crate::library::Shared)->Result<(),String>{
+pub(crate) fn seed_bundled(root:&Path,source:&Path,library:crate::library::Shared)->Result<crate::bundled_plugins::Upgrade,String>{
     let _guard=CHANGE.lock().map_err(|_|"互传状态不可用。")?;
-    if installed(root).is_ok_and(|existing| existing.is_some()){return Ok(());}
-    if crate::phone_worker_host::running(){return Err("请先结束手机互传会话。".into());}
     use std::io::{Read,Write};
     let mut bytes=Vec::new();
     fs::File::open(source).map_err(|e|e.to_string())?.take((MAX_PACKAGE+1) as u64)
       .read_to_end(&mut bytes).map_err(|e|e.to_string())?;
     let candidate=verify(&bytes)?;
+    let previous=read_package_bytes(&package_path(root))?.and_then(|old|verify(&old).ok()).map(|p|p.version);
+    if previous.as_ref().is_some_and(|old|!crate::bundled_plugins::newer(&candidate.version,old)){return Ok(None);}
+    if crate::phone_worker_host::running(){return Err("手机互传会话进行中，结束会话后重试升级。".into());}
     if !candidate.desktop.contains("<html")||!candidate.safari.contains("<html"){return Err("随附互传包缺少页面。".into());}
     let exe=stage(root,&candidate)?;
     let result=crate::phone_worker_host::probe(&exe,root.join("phone-received"),library);
     let _=fs::remove_file(exe);
     result?;
     let active=package_path(root);
-    let temp=active.with_extension("seed.pending");
+    let temp=active.with_extension(format!("{}.pending",crate::phone_random::random()?));
     let result=(||->Result<(),String>{
-        let mut file=fs::File::create(&temp).map_err(|e|e.to_string())?;
+        let mut file=fs::OpenOptions::new().create_new(true).write(true).open(&temp).map_err(|e|e.to_string())?;
         file.write_all(&bytes).and_then(|_|file.sync_all()).map_err(|e|e.to_string())?;
         drop(file);
         publish(&temp,&active)
     })();
     let _=fs::remove_file(temp);
-    result
+    result?;
+    Ok(previous.map(|old|(old,candidate.version)))
 }
 
 #[tauri::command]

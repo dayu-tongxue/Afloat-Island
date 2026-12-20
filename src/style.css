@@ -224,8 +224,6 @@ form.taskTitle { display:flex;gap:4px }
   .musicPlayer .playerActions button { transition:none }
   .musicPlayer .playerActions button:active:enabled { transform:none }
 }
-.musicPlayer .music-progress { --text-1:#f0f4f8;--text-2:#d3d6dc;--text-3:#b5bbc5;--color-white-a12:#ffffff30;--radius-pill:999px;font-size:12px;color:#b5bbc5 }
-.musicPlayer .music-progress__hit:focus-visible { outline:2px solid #8adced;outline-offset:3px }
 button:disabled { opacity:.4;cursor:default }
 button:focus-visible,input:focus-visible,textarea:focus-visible { outline:2px solid #8ae5fa;outline-offset:2px }
 .shell.classic.panel .stageBase { background:#17171c }
@@ -282,14 +280,13 @@ button:focus-visible,input:focus-visible,textarea:focus-visible { outline:2px so
 .islandNav button[data-category]:hover { background:#ffffff0d }
 .islandNav button[data-category][aria-pressed=true] { color:var(--category-accent);background:#242426;border-color:#ffffff12 }
 .islandNav button[data-category]:focus-visible { outline:2px solid #8ae5fa;outline-offset:1px }
-.islandNav [data-category="todo"] { --category-accent:#a0eef0;--category-ink:#007477 }
-.islandNav [data-category="music"] { --category-accent:#d6bcff;--category-ink:#7043AA }
-.islandNav [data-category="timer"] { --category-accent:#f4bad6;--category-ink:#A33C68 }
-.islandNav [data-category="translation"] { --category-accent:#efaa8c;--category-ink:#A45127 }
-.islandNav [data-category="agent"] { --category-accent:#a0e5d9;--category-ink:#007466 }
-.islandNav [data-category="shelf"] { --category-accent:#abd9f5;--category-ink:#22659B }
-.islandNav [data-category="clipboard"] { --category-accent:#b5eed2;--category-ink:#2E724D }
-.categoryGlyph { display:block;width:17px;height:17px;flex:none }
+.islandNav [data-category="todo"] { --category-accent:#a0eef0 }
+.islandNav [data-category="music"] { --category-accent:#d6bcff }
+.islandNav [data-category="timer"] { --category-accent:#f4bad6 }
+.islandNav [data-category="translation"] { --category-accent:#efaa8c }
+.islandNav [data-category="agent"] { --category-accent:#a0e5d9 }
+.islandNav [data-category="shelf"] { --category-accent:#abd9f5 }
+.islandNav [data-category="clipboard"] { --category-accent:#b5eed2 }
 .quickNotes[hidden],.page[hidden] { display:none }
 .quickNotes { position:relative }
 .quickNotes > .noteEditor { flex:1 1 65px;min-height:55px;overflow:auto;line-height:1.45;white-space:pre-wrap;overflow-wrap:anywhere;user-select:text }
@@ -547,7 +544,7 @@ button:focus-visible,input:focus-visible,textarea:focus-visible { outline:2px so
 .shelfCompact .libraryLabels small,.playerTimeline small,.translationLanguages small,.codexQuotaDetail,.shelfPathTooltip {
   font-size:var(--type-meta-size);line-height:var(--type-meta-line);color:var(--type-secondary);
 }
-.todoListRow small,.codexSessionAge,.playerTimeline small,.music-progress,.settingsRow input[type=number],.capsuleTimer {
+.todoListRow small,.codexSessionAge,.playerTimeline small,.playerProgress,.settingsRow input[type=number],.capsuleTimer {
   font-variant-numeric:tabular-nums;
 }
 .codexSessionAge,.clipRow small,.todoListRow small,.shelfCompact .libraryLabels small,.playerTimeline small { font-weight:400 }
@@ -765,10 +762,7 @@ p.settingsRow { display:block }
 
 
 
-.islandNav .categoryRow > button[data-category][aria-pressed="true"] > .categoryGlyph { color:var(--category-ink) }
-@media (prefers-reduced-motion:no-preference) {
-  .shell[data-category-wait] .islandNav .categoryRow > button[data-category][aria-pressed="true"] > .categoryGlyph { color:inherit }
-}
+.settingsWindow .macNavGlyph { flex:none; color:var(--type-primary); --nav-cutout:var(--settings-card) }
 
 .pluginTomatoIcon { display:block;flex:none }
 .islandNav .pluginTomatoIcon { color:#a4a6ae }
@@ -1353,3 +1347,10 @@ p.settingsRow { display:block }
 .translationConsent p{font-size:12px;line-height:18px;margin:0;flex:1 1 160px;color:var(--type-primary,#f3f4f6)}
 .translationConsent button{flex:none;white-space:nowrap;min-height:32px;padding:6px 12px;border-radius:16px;background:#eee;color:#151515;font-size:13px}
 .translationConsent [role=alert]{flex-basis:100%}
+
+.aboutCommunity .communityQr {width:180px; aspect-ratio:1; object-fit:contain; image-rendering:auto}
+.aboutCommunity .toolActions {display:flex;flex-wrap:wrap;gap:8px;margin-bottom:8px}
+
+.settingsContent button.navigationGrip {touch-action:none;user-select:none}
+.navigationSettings[data-sorting] {user-select:none;cursor:grabbing}
+.navigationSettings[data-sorting] .navigationGrip {cursor:grabbing}

@@ -1,0 +1,50 @@
+{
+  "method": "Incremental scan of 13 changed source/test files, 40 contiguous lexical tokens; distinct matching windows, excludes generated bundles; no legal threshold",
+  "candidates": [
+    "src/NavigationSettings.tsx",
+    "src/navigationOrder.ts",
+    "src/SettingsWindow.tsx",
+    "src/AboutSettings.tsx",
+    "src/style.css",
+    "src-tauri/src/main.rs",
+    "src-tauri/nsis/startup.nsh",
+    "src-tauri/nsis/close-running.nsh",
+    "src-tauri/nsis/close-running.ps1",
+    "scripts/build-installer.ps1",
+    "navigation-browser.jsx",
+    "navigation-browser.mjs",
+    "settings-navigation.test.mjs"
+  ],
+  "results": [
+    {
+      "name": "af6111-upstream-fly309",
+      "files": 819,
+      "matches": []
+    },
+    {
+      "name": "af6111-upstream-fly327",
+      "files": 1068,
+      "matches": []
+    },
+    {
+      "name": "af6111-upstream-fly350",
+      "files": 1715,
+      "matches": []
+    },
+    {
+      "name": "Daozai-Copyright-Review",
+      "files": 222,
+      "matches": []
+    },
+    {
+      "name": "af6111-upstream-atrium",
+      "files": 673,
+      "matches": []
+    },
+    {
+      "name": "fly-island-main",
+      "files": 835,
+      "matches": []
+    }
+  ]
+}
