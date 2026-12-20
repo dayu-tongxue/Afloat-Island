@@ -2,11 +2,13 @@
 
 <img src="src-tauri/icons/logo.png" width="88" alt="">
 
-# Afloat Island
+# Afloat Island · Windows 灵动岛
 
 **一方浮屿 · 让信息浮于桌面，让专注回归自然。**
 
 在 Windows 屏幕顶端，悬停看进度，滚轮切换，点开就能处理任务。
+
+An open-source Dynamic Island for Windows with liquid glass, media controls, AI activity and extensible plugins.
 
 <p>
   <img src="https://img.shields.io/badge/Windows-x64-367DB5?style=flat-square" alt="Windows x64">
