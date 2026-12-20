@@ -114,15 +114,23 @@ mod tests {
         let after=count();
         assert!(after<=before+4,"GDI objects grew from {before} to {after}");
     }
+    fn assert_icon(path: &str, kind: ShellIconSource) {
+        let icon = shell_icon(path, kind).unwrap_or_else(|| panic!("Shell icon unavailable for {path}"));
+        assert_eq!(icon.rgba.len(), (icon.width * icon.height * 4) as usize);
+        assert!(icon.rgba.chunks_exact(4).any(|p| p[3] > 0), "Empty icon for {path}");
+    }
     #[test]
+    fn shell_generic_type_icon() {
+        assert_icon("file.txt", ShellIconSource::FileType);
+    }
+    #[test]
+    #[ignore = "Requires an interactive Windows desktop with Explorer and registered PNG/LNK icon providers"]
     fn shell_type_and_explorer_icons() {
         let explorer = std::env::var("WINDIR").unwrap() + r"\explorer.exe";
         for (path, kind) in [(r"C:\missing\测试.txt", ShellIconSource::FileType),
             (&explorer, ShellIconSource::Item), (r"C:\missing\测试.png", ShellIconSource::FileType),
             (r"C:\missing\测试.lnk", ShellIconSource::FileType)] {
-            let icon = shell_icon(path, kind).expect("Shell icon");
-            assert_eq!(icon.rgba.len(), (icon.width * icon.height * 4) as usize);
-            assert!(icon.rgba.chunks_exact(4).any(|p| p[3] > 0));
+            assert_icon(path, kind);
         }
     }
 }
