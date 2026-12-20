@@ -106,8 +106,11 @@ mod tests {
     #[test]
     fn repeated_shell_render_releases_gdi_resources() {
         use windows::Win32::System::Threading::{GetCurrentProcess, GetGuiResources, GR_GDIOBJECTS};
-        let load=|| shell_icon(r"C:\missing\resource-check.txt",ShellIconSource::FileType).unwrap();
-        drop(load());
+        let load=|| shell_icon("file.txt",ShellIconSource::FileType).expect("Generic file type icon");
+        let icon = load();
+        assert_eq!(icon.rgba.len(), (icon.width * icon.height * 4) as usize);
+        assert!(icon.rgba.chunks_exact(4).any(|p| p[3] > 0));
+        drop(icon);
         let count=|| unsafe { GetGuiResources(GetCurrentProcess(),GR_GDIOBJECTS) };
         let before=count();
         for _ in 0..60 { drop(load()); }
@@ -118,10 +121,6 @@ mod tests {
         let icon = shell_icon(path, kind).unwrap_or_else(|| panic!("Shell icon unavailable for {path}"));
         assert_eq!(icon.rgba.len(), (icon.width * icon.height * 4) as usize);
         assert!(icon.rgba.chunks_exact(4).any(|p| p[3] > 0), "Empty icon for {path}");
-    }
-    #[test]
-    fn shell_generic_type_icon() {
-        assert_icon("file.txt", ShellIconSource::FileType);
     }
     #[test]
     #[ignore = "Requires an interactive Windows desktop with Explorer and registered PNG/LNK icon providers"]
