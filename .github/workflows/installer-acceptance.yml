@@ -1,0 +1,96 @@
+name: 6.1.27 installer acceptance
+on:
+  push:
+    branches: ['validation/6.1.27-installer']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  install:
+    runs-on: windows-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        scenario: [fresh, upgrade]
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: windows-release
+          path: latest
+          run-id: 50647157155
+          github-token: ${{ github.token }}
+      - uses: actions/download-artifact@v4
+        if: matrix.scenario == 'upgrade'
+        with:
+          name: windows-release
+          path: previous
+          run-id: 50640460841
+          github-token: ${{ github.token }}
+      - name: Install and verify
+        shell: pwsh
+        env:
+          SCENARIO: ${{ matrix.scenario }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $install = Join-Path $env:RUNNER_TEMP 'AfloatAcceptance'
+          $data = Join-Path $install 'data'
+          $exe = Join-Path $install 'island-rebuild.exe'
+          $ids = @('island.pomodoro','island.messages','island.mail','island.phone-transfer','island.translation','island.quick-notes','afloat-tools.network-traffic','afloat-tools.link-collector')
+          if (Test-Path -LiteralPath $install) { throw 'Expected fresh directory' }
+          if (Test-Path 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\Island Rebuild') { throw 'Expected fresh registry' }
+          function Install($folder,$version) {
+            $name = "Afloat-Island-$version-Full-x64-Setup.exe"
+            $file = (Resolve-Path "$folder/$name").Path
+            $line=Get-Content "$folder/SHA256SUMS.txt" | Where-Object { $_.EndsWith("  $name") }
+            if ((Get-FileHash $file).Hash -ne ($line -split '  ',2)[0]) { throw 'Installer hash mismatch' }
+            $p = Start-Process $file -ArgumentList '/S',"/D=$install" -WindowStyle Hidden -PassThru -Wait
+            if ($p.ExitCode -ne 0) { throw "Installer exit: $($p.ExitCode)" }
+            if (!(Test-Path $exe) -or (Get-Item $exe).VersionInfo.ProductVersion -ne $version) { throw 'Installed version mismatch' }
+            foreach ($n in @('installed-mode','licenses/LICENSE','licenses/THIRD_PARTY_NOTICES.md','licenses/SOURCE-AVAILABILITY.md','bundled-plugins/phone.island-plugin','bundled-plugins/translation.island-plugin')) {
+              if (!(Test-Path (Join-Path $install $n))) { throw "Missing resource $n" }
+            }
+            Write-Host "PASS install $version, licenses and bundles"
+          }
+          function Seed($label) {
+            $app=Start-Process $exe -WindowStyle Hidden -PassThru
+            try {
+              $deadline=(Get-Date).AddSeconds(60)
+              do {
+                if ($app.HasExited) { throw "App exited: $($app.ExitCode)" }
+                $states=@($ids | ForEach-Object { $f=Join-Path "$data/bundled-plugin-state" $_; if(Test-Path $f){Get-Content $f -Raw}else{'missing'} })
+                if (@($states | Where-Object { $_ -ne 'installed' -and $_ -notlike 'updated:*' }).Count -eq 0){break}
+                Start-Sleep -Seconds 1
+              } while ((Get-Date) -lt $deadline)
+              for($i=0;$i -lt $ids.Count;$i++){Write-Host "$($ids[$i]): $($states[$i])"}
+              if (@($states | Where-Object { $_ -ne 'installed' -and $_ -notlike 'updated:*' }).Count -ne 0) {throw 'Plugin seeding incomplete'}
+              $registered=@(Get-Content "$data/plugins.json" -Raw | ConvertFrom-Json | ForEach-Object { $_.manifest.id })
+              foreach($id in $ids|Where-Object {$_ -ne 'island.translation'}){if($registered -notcontains $id){throw "Missing manifest $id"}}
+              Write-Host "PASS $label eight bundled plugins"
+            } finally {
+              if(!$app.HasExited){Stop-Process -Id $app.Id -Force;Wait-Process -Id $app.Id -ErrorAction SilentlyContinue}
+            }
+          }
+          if($env:SCENARIO -eq 'upgrade'){
+            Install previous '6.1.26'
+            Seed '6.1.26'
+            Set-Content "$data/acceptance-fixture.txt" 'test fixture'
+            $store=Get-Content "$data/plugins.json" -Raw | ConvertFrom-Json -NoEnumerate
+            $note=@($store|Where-Object {$_.manifest.id -eq 'island.quick-notes'})[0]
+            $note.enabled=$false
+            $note.heightTier=4
+            ConvertTo-Json -InputObject $store -Depth 100 | Set-Content "$data/plugins.json" -Encoding utf8
+            Install latest '6.1.27'
+            Seed '6.1.27 after upgrade'
+            if((Get-Content "$data/acceptance-fixture.txt" -Raw).Trim() -ne 'test fixture'){throw 'Lost data'}
+            $note=@(Get-Content "$data/plugins.json" -Raw | ConvertFrom-Json | Where-Object {$_.manifest.id -eq 'island.quick-notes'})[0]
+            if($note.enabled -ne $false -or $note.heightTier -ne 4){throw 'Lost plugin preferences'}
+            Write-Host 'PASS upgrade retained fixture and plugin preferences'
+          }else{
+            Install latest '6.1.27'
+            Seed '6.1.27 fresh'
+            Set-Content "$data/acceptance-fixture.txt" 'test fixture'
+          }
+          $p=Start-Process (Join-Path $install 'uninstall.exe') -ArgumentList '/S',"_?=$install" -WindowStyle Hidden -PassThru -Wait
+          if($p.ExitCode -ne 0 -or (Test-Path $exe) -or !(Test-Path "$data/acceptance-fixture.txt") -or !(Test-Path "$data/plugins.json")){throw 'Uninstall/data retention failed'}
+          Write-Host 'PASS ordinary uninstall retained data'
