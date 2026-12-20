@@ -2,12 +2,12 @@ import appIcon from "../src-tauri/icons/logo.png?url";
 import license from "../LICENSE?raw";
 import notices from "../THIRD_PARTY_NOTICES.md?raw";
 import projectLinks from "./project-links.json";
-import {useEffect,useState} from "react";
+import {useEffect,useRef,useState} from "react";
 import {invoke,isTauri} from "@tauri-apps/api/core";
 type Entry={time:number;version:string;window:string;module:string;summary:string;count:number};
 type Status={enabled:boolean;bytes:number;errors:Entry[]};
-const supportQr=import.meta.glob<string>("./assets/support-qr.png",{eager:true,query:"?url",import:"default"})["./assets/support-qr.png"];
 const changes=[
+  ["6.1.26","支持作者页面可在线刷新赞赏二维码。"],
   ["6.1.25","AI 会话入口在客户端全部未启用时也可打开。"],
   ["6.1.24","修复导航排序手柄拖动，支持边缘滚动及取消操作。"],
   ["6.1.23","高级光效和液态玻璃参数随外观设置一同解锁。"],
@@ -92,33 +92,43 @@ const changes=[
   ["3.0.7","计时页改为无标题横向布局。"],
   ["3.0.6","文件中转支持四格、双列、系统图标和文件大小。"],
 ];
-function CommunityQr({onError}:{onError:(message:string)=>void}){
-  const [request,setRequest]=useState<number|null>(null);
-  const [status,setStatus]=useState<"loading"|"ready"|"failed">("loading");
+type ProjectQrKind="community"|"support";
+const qrContent={
+  community:{title:"用户交流群",description:"扫码加入微信交流群，二维码由项目仓库更新。",alt:"微信用户交流群二维码",failed:"二维码暂未发布或网络连接失败，请刷新或打开交流群页面。",page:"打开交流群页面",url:projectLinks.communityQr},
+  support:{title:"支持作者",description:"如果 Afloat Island 对你有帮助，欢迎请开发者喝杯咖啡。赞赏完全自愿，不影响下载、使用或获取源码。",alt:"支持 Afloat Island 开发的赞赏二维码",failed:"赞赏码准备中，或网络连接失败。请稍后刷新。",page:"打开支持作者页面",url:projectLinks.supportQr},
+};
+type QrRequest={id:number;status:"loading"|"ready"|"failed"};
+function ProjectQr({kind,onError}:{kind:ProjectQrKind;onError:(message:string)=>void}){
+  const content=qrContent[kind];
+  const [request,setRequest]=useState<QrRequest|null>(null);
+  const lastRequest=useRef(0);
   function refresh(){
-    setStatus("loading");
-    setRequest(previous=>Math.max(Date.now(),(previous??0)+1));
+    lastRequest.current=Math.max(Date.now(),lastRequest.current+1);
+    setRequest({id:lastRequest.current,status:"loading"});
+  }
+  function finish(id:number,status:"ready"|"failed"){
+    setRequest(previous=>previous?.id===id && previous.status==="loading"?{id,status}:previous);
   }
   useEffect(()=>{
-    if(request===null||status!=="loading")return;
-    const timeout=window.setTimeout(()=>setStatus("failed"),15000);
+    if(request===null||request.status!=="loading")return;
+    const timeout=window.setTimeout(()=>finish(request.id,"failed"),15000);
     return ()=>window.clearTimeout(timeout);
-  },[request,status]);
+  },[request]);
   return <details className="aboutSupport aboutCommunity" onToggle={event=>{
     if(event.currentTarget.open)refresh();
     else setRequest(null);
   }}>
-    <summary>用户交流群</summary>
-    <p>扫码加入微信交流群，二维码由项目仓库更新。</p>
+    <summary>{content.title}</summary>
+    <p>{content.description}</p>
     {request!==null && <>
-      {status==="loading" && <p role="status">正在加载二维码…</p>}
-      {status==="failed" ? <p role="status">二维码暂未发布或网络连接失败，请刷新或打开交流群页面。</p> :
-        <img key={request} className="communityQr" src={projectLinks.communityQr+"?v="+request}
-          alt="微信用户交流群二维码" referrerPolicy="no-referrer" style={{display:status==="ready"?"block":"none"}}
-          onLoad={()=>setStatus("ready")} onError={()=>setStatus("failed")}/>}
+      {request.status==="loading" && <p role="status">正在加载二维码…</p>}
+      {request.status==="failed" ? <p role="status">{content.failed}</p> :
+        <img key={request.id} className="communityQr" src={content.url+"?v="+request.id}
+          alt={content.alt} referrerPolicy="no-referrer" style={{display:request.status==="ready"?"block":"none"}}
+          onLoad={()=>finish(request.id,"ready")} onError={()=>finish(request.id,"failed")}/>}
       <div className="toolActions">
         <button type="button" onClick={refresh}>刷新二维码</button>
-        <button type="button" disabled={!isTauri()} onClick={()=>void invoke("open_project_link",{key:"community"}).then(()=>onError(""),e=>onError(String(e)))}>打开交流群页面</button>
+        <button type="button" disabled={!isTauri()} onClick={()=>void invoke("open_project_link",{key:kind}).then(()=>onError(""),e=>onError(String(e)))}>{content.page}</button>
       </div>
     </>}
   </details>;
@@ -144,16 +154,12 @@ export function AboutSettings({version,historyUnlocked}:{version:string;historyU
       {([["homepage","项目主页"],["feedback","问题反馈"],["releases","下载新版"]] as const).map(([key,label])=><div className="settingsRow" key={key}>
         <span>{label}</span>{projectLinks[key] ? <button type="button" disabled={!isTauri()} onClick={()=>void invoke("open_project_link",{key}).then(()=>setError(""),e=>setError(String(e)))}>打开{label}</button> : <small>发布后开放</small>}
       </div>)}
-      <CommunityQr onError={setError}/>
+      <ProjectQr kind="community" onError={setError}/>
+      <ProjectQr kind="support" onError={setError}/>
       <details><summary>查看开源许可</summary>
         <h3>GNU GPL v3.0</h3><pre className="aboutLicenseText">{license}</pre>
         <h3>Copyright (c) 2026 dayu-tongxue（本项目自有部分）</h3><h3>第三方许可声明</h3><pre className="aboutLicenseText">{notices}</pre>
       </details>
-      {supportQr && <details className="aboutSupport">
-        <summary><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M3 8h14v5a5 5 0 0 1-5 5H8a5 5 0 0 1-5-5zM17 9h2a2 2 0 0 1 0 4h-2M3 21h16M8 3v2m4-2v2"/></svg>支持 Afloat Island 开发</summary>
-        <img src={supportQr} alt="支持 Afloat Island 开发的赞赏二维码" loading="lazy"/>
-        <p>如果 Afloat Island 对你有帮助，欢迎请开发者喝杯咖啡。支持完全自愿，不影响下载、使用或获取源码。</p>
-      </details>}
     </div></section>
     <details className="settingsAdvanced"><summary>诊断与日志</summary><div className="settingsCard">
       <label className="settingsRow"><span>记录详细日志</span><input type="checkbox" className="settingsSwitch" checked={status?.enabled??false} disabled={busy||!status} onChange={event=>void run("toggle",event.currentTarget.checked)}/></label>

@@ -34,7 +34,8 @@
       "../docs/copyright-overlap-6.1.19.json": "licenses/copyright-overlap-6.1.19.json",
       "../docs/copyright-review-6.1.24.md": "licenses/copyright-review-6.1.24.md",
       "../docs/copyright-overlap-6.1.24.json": "licenses/copyright-overlap-6.1.24.json",
-      "../docs/copyright-review-6.1.25.md": "licenses/copyright-review-6.1.25.md"
+      "../docs/copyright-review-6.1.25.md": "licenses/copyright-review-6.1.25.md",
+      "../docs/copyright-review-6.1.26.md": "licenses/copyright-review-6.1.26.md"
     }
   },
   "build": {

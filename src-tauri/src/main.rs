@@ -177,7 +177,7 @@ fn idle_battery(window: tauri::WebviewWindow) -> Option<serde_json::Value> {
 
 #[tauri::command]
 fn open_project_link(window: tauri::WebviewWindow, key: String) -> Result<(), String> {
-    if window.label() != "settings" || !matches!(key.as_str(), "homepage" | "feedback" | "releases" | "community") {
+    if window.label() != "settings" || !matches!(key.as_str(), "homepage" | "feedback" | "releases" | "community" | "support") {
         return Err("此项目链接不可用。".into());
     }
     let links: serde_json::Value = serde_json::from_str(include_str!("../../src/project-links.json"))

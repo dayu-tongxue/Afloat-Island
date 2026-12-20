@@ -20,5 +20,6 @@ plugins.json
 network-traffic.json
 **/wechat-group.png
 **/support-qr.png
+!docs/support-qr.png
 
 release-output/

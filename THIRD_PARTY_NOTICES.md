@@ -102,3 +102,7 @@ Fly Island 原始版权：Copyright (C) 2026 flyl1u and contributors。上表经
 ## 6.1.25 增量复核
 
 AI 会话入口显示及空状态调整基于现有宿主代码，无新增依赖。历史来源与许可沿用，见 docs/copyright-review-6.1.25.md。
+
+## 6.1.26 增量复核
+
+支持作者复用既有远程图片组件，仅增加固定 GitHub 图片和页面入口；无新增外部代码或依赖。参见 docs/copyright-review-6.1.26.md。
